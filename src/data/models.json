@@ -51,7 +51,7 @@
     "sizeTier": "tiny",
     "reasoning": true,
     "contextWindowK": 262,
-    "intelligenceScore": 4,
+    "intelligenceScore": 2,
     "codingScore": 46,
     "codingBreakdown": {
       "liveCodeBench": 39,
@@ -206,7 +206,7 @@
     "sizeTier": "small",
     "reasoning": true,
     "contextWindowK": 262,
-    "intelligenceScore": 13,
+    "intelligenceScore": 14,
     "codingScore": 68,
     "codingBreakdown": {
       "liveCodeBench": 61,
@@ -864,7 +864,7 @@
     "sizeTier": "medium",
     "reasoning": false,
     "contextWindowK": 1000,
-    "intelligenceScore": 13,
+    "intelligenceScore": 14,
     "codingScore": 70,
     "codingBreakdown": {
       "liveCodeBench": 61,
@@ -942,7 +942,7 @@
     "sizeTier": "medium",
     "reasoning": true,
     "contextWindowK": 256,
-    "intelligenceScore": 15,
+    "intelligenceScore": 11,
     "codingScore": 77,
     "codingBreakdown": {
       "liveCodeBench": 71,
@@ -1058,7 +1058,7 @@
     "sizeTier": "medium",
     "reasoning": true,
     "contextWindowK": 262,
-    "intelligenceScore": 23,
+    "intelligenceScore": 18,
     "codingScore": 87,
     "codingBreakdown": {
       "aaCodingIndex": 85,
@@ -1138,7 +1138,7 @@
     "sizeTier": "large",
     "reasoning": true,
     "contextWindowK": 512,
-    "intelligenceScore": 25,
+    "intelligenceScore": 27,
     "codingScore": 87,
     "codingBreakdown": {
       "liveCodeBench": 84,
@@ -1371,7 +1371,7 @@
     "sizeTier": "large",
     "reasoning": true,
     "contextWindowK": 1000,
-    "intelligenceScore": 29,
+    "intelligenceScore": 30,
     "codingScore": 88,
     "codingBreakdown": {
       "liveCodeBench": 85,
@@ -1437,10 +1437,10 @@
   },
   {
     "id": "step-5-preview",
-    "name": "Step 5 Preview 600B",
+    "name": "Step 5 600B",
     "creator": "StepFun",
     "creatorColor": "#0284c7",
-    "releaseDate": "2026-09",
+    "releaseDate": "2026-11",
     "license": "Apache 2.0",
     "licensePermissive": true,
     "architecture": "MoE",
@@ -1449,12 +1449,12 @@
     "sizeTier": "large",
     "reasoning": true,
     "contextWindowK": 1000,
-    "intelligenceScore": 29,
-    "codingScore": 88,
+    "intelligenceScore": 40,
+    "codingScore": 93,
     "codingBreakdown": {
-      "liveCodeBench": 85,
-      "sweBenchVerified": 77,
-      "aiderPolyglot": 86
+      "liveCodeBench": 90,
+      "sweBenchVerified": 83,
+      "aiderPolyglot": 91
     },
     "recommendedQuant": "UD-IQ2_M",
     "weightsGbByQuant": {
@@ -1470,8 +1470,8 @@
       "artificialAnalysis": "https://artificialanalysis.ai/models/open-source",
       "huggingFace": "https://huggingface.co/stepfun-ai"
     },
-    "runCommand": "llama-server -hf unsloth/Step-5-Preview-GGUF:UD-IQ2_M -c 32768",
-    "notes": "Vision-language & long-horizon agentic MoE (27B active); fits 256GB Unified Memory at Q2 (~195 GB) or 512GB at Q4."
+    "runCommand": "llama-server -hf unsloth/Step-5-GGUF:UD-IQ2_M -c 32768",
+    "notes": "Full Step 5 release (upgraded from Step 5 Preview's 29 to 40 on AA Intelligence Index v5 while using ~53% fewer tokens). Vision-language & agentic MoE (27B active); fits 256GB Unified Memory at Q2 (~195 GB) or 512GB at Q4."
   },
   {
     "id": "glm-5-3-max",
@@ -1644,13 +1644,13 @@
     "sizeTier": "large",
     "reasoning": true,
     "contextWindowK": 1000,
-    "intelligenceScore": 38,
-    "codingScore": 92,
+    "intelligenceScore": 26,
+    "codingScore": 90,
     "codingBreakdown": {
-      "aaCodingIndex": 91,
-      "liveCodeBench": 89,
-      "sweBenchVerified": 81,
-      "aiderPolyglot": 90
+      "aaCodingIndex": 89,
+      "liveCodeBench": 87,
+      "sweBenchVerified": 79,
+      "aiderPolyglot": 88
     },
     "recommendedQuant": "UD-IQ2_M / FP8 Cluster",
     "weightsGbByQuant": {
@@ -1668,7 +1668,7 @@
       "huggingFace": "https://huggingface.co/mistralai"
     },
     "runCommand": "vllm serve mistralai/Mistral-Large-4 --tensor-parallel-size 8 --quantization fp8",
-    "notes": "Mistral Large 4 ('Le Chonk') 1.05T multimodal MoE (52B active, 1.6B vision encoder, 1M context, Apache 2.0). Scores 38 on AA Intelligence Index and 51 on AA Cyber Index; fits 512GB Mac Studio Ultra at Q2/Q3 or multi-GPU FP8 cluster."
+    "notes": "Mistral Large 4 ('Le Chonk') 1.05T multimodal MoE (52B active, 1.6B vision encoder, 1M context, Apache 2.0). Scores 26 (High) on AA Intelligence Index v5 and 51 on AA Cyber Index; fits 512GB Mac Studio Ultra at Q2/Q3 or multi-GPU FP8 cluster."
   },
   {
     "id": "amazon-ergo",
