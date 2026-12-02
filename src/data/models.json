@@ -1671,6 +1671,45 @@
     "notes": "Mistral Large 4 ('Le Chonk') 1.05T multimodal MoE (52B active, 1.6B vision encoder, 1M context, Apache 2.0). Scores 38 on AA Intelligence Index and 51 on AA Cyber Index; fits 512GB Mac Studio Ultra at Q2/Q3 or multi-GPU FP8 cluster."
   },
   {
+    "id": "amazon-ergo",
+    "name": "Amazon Ergo (1.1T-A55B)",
+    "creator": "AWS / Amazon",
+    "creatorColor": "#ff9900",
+    "releaseDate": "2026-12",
+    "license": "Amazon Ergo Open",
+    "licensePermissive": false,
+    "architecture": "MoE",
+    "totalParamsB": 1100.0,
+    "activeParamsB": 55.0,
+    "sizeTier": "large",
+    "reasoning": true,
+    "contextWindowK": 1048,
+    "intelligenceScore": 38,
+    "codingScore": 94,
+    "codingBreakdown": {
+      "aaCodingIndex": 93,
+      "liveCodeBench": 91,
+      "sweBenchVerified": 84,
+      "aiderPolyglot": 92
+    },
+    "recommendedQuant": "MXFP4 (~626G) / UD-IQ2_M",
+    "weightsGbByQuant": {
+      "q2": 350.0,
+      "q3": 480.0,
+      "q4": 626.0,
+      "q6": 885.0,
+      "q8": 1170.0,
+      "bf16": 2220.0
+    },
+    "kvPer32kGb": 3.5,
+    "sources": {
+      "artificialAnalysis": "https://artificialanalysis.ai/models/open-source",
+      "huggingFace": "https://huggingface.co/Amazon-FMR/Ergo"
+    },
+    "runCommand": "vllm serve Amazon-FMR/Ergo --tensor-parallel-size 8",
+    "notes": "AWS / Amazon Frontier Model Research's 1.1T open-weights MoE (AWS Ergo, 55B active, 1M context, 128K max output). #1 US open-weights coding & agentic model (AA Intel 38, DeepSWE 74.2). Official MXFP4 is ~626 GB, MXFP8 is ~1.17 TB, and 2-bit (~350 GB) fits a 512GB Mac Studio Ultra."
+  },
+  {
     "id": "qwen3-8-max",
     "name": "Qwen 3.8 Max (2.4T-A95B)",
     "creator": "Alibaba",

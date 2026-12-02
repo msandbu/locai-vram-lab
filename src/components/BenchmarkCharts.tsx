@@ -363,6 +363,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
     }
     // Priority 3: Featured spotlight models if space permits
     for (const spotId of [
+      'amazon-ergo',
       'inkling-2-small',
       'inkling-2-mini',
       'glm-5-3-max',
