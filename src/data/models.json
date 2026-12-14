@@ -1355,7 +1355,47 @@
       "huggingFace": "https://huggingface.co/deepseek-ai"
     },
     "runCommand": "llama-server -hf unsloth/DeepSeek-V4.1-Flash-GGUF:UD-IQ2_M -c 65536",
-    "notes": "Ultra-sparse 552B MoE (only 16B active!) with MLA compressed KV cache. Fits 256GB Unified Memory at UD-IQ2_M (~178 GB)!"
+    "notes": "October 2026 checkpoint (1017): ultra-sparse 552B MoE (only 16B active!) with MLA compressed KV cache. Fits 256GB Unified Memory at UD-IQ2_M (~178 GB)!"
+  },
+  {
+    "id": "deepseek-v4-1-flash-1214",
+    "name": "DeepSeek V4.1 Flash 1214 (552B-A16B)",
+    "creator": "DeepSeek",
+    "creatorColor": "#4d6bfe",
+    "releaseDate": "2026-12",
+    "license": "MIT",
+    "licensePermissive": true,
+    "architecture": "MoE",
+    "totalParamsB": 552.0,
+    "activeParamsB": 16.0,
+    "sizeTier": "large",
+    "reasoning": true,
+    "contextWindowK": 1000,
+    "intelligenceScore": 42,
+    "codingScore": 96,
+    "codingBreakdown": {
+      "aaCodingIndex": 95,
+      "liveCodeBench": 94,
+      "sweBenchVerified": 86,
+      "aiderPolyglot": 94
+    },
+    "recommendedQuant": "UD-IQ2_M / MXFP4 (~322G GPU)",
+    "weightsGbByQuant": {
+      "q2": 182.0,
+      "q3": 248.0,
+      "q4": 322.0,
+      "q6": 452.0,
+      "q8": 588.0,
+      "bf16": 1104.0
+    },
+    "kvPer32kGb": 1.8,
+    "sources": {
+      "artificialAnalysis": "https://artificialanalysis.ai/models/open-source",
+      "unsloth": "https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF",
+      "huggingFace": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    },
+    "runCommand": "llama-server -hf unsloth/DeepSeek-V4.1-Flash-1214-GGUF:UD-IQ2_M -c 65536",
+    "notes": "Dec 14, 2026 release (MIT): 552B MoE backbone + 196B Engram conditional memory table (offloadable via RAM/mmap), 8B prefill / 16B decode active, 1M context, native desktop/computer-use & parallel tool calling. Massive jump over 1017 (Terminal-Bench 4.1: 61.1%, OSWorld V2.1: 83.3%, THU-ResearchMath: 65.7%; AA v5 Intel est. 42 pending official index)."
   },
   {
     "id": "ling-3-1-flash",
