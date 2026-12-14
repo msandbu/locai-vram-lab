@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { GpuPreset, QuantKey, QuantLevelInfo } from '../types/models';
 import { getEstimatedUsableVram } from '../utils/vram';
 import {
+  detectLocalGpu,
+  findClosestGpuPreset,
+  GpuDetectionResult,
+} from '../utils/gpuDetect';
+import {
   HardDrive,
   Layers,
   Sparkles,
@@ -9,6 +14,11 @@ import {
   Zap,
   RotateCcw,
   Info,
+  Cpu,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  X,
 } from 'lucide-react';
 
 interface HardwareBarProps {
@@ -27,6 +37,7 @@ interface HardwareBarProps {
   onResetDefaults?: () => void;
   onlyFitsGpu?: boolean;
   onToggleOnlyFitsGpu?: () => void;
+  onEnsureOnlyFitsGpu?: () => void;
 }
 
 const CONTEXT_OPTIONS = [8, 32, 64, 128];
@@ -47,10 +58,45 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
   onResetDefaults,
   onlyFitsGpu = true,
   onToggleOnlyFitsGpu,
+  onEnsureOnlyFitsGpu,
 }) => {
   const [showVramInfo, setShowVramInfo] = useState(false);
   const [showQuantInfo, setShowQuantInfo] = useState(false);
   const [showContextInfo, setShowContextInfo] = useState(false);
+  const [detectingGpu, setDetectingGpu] = useState(false);
+  const [detectedGpu, setDetectedGpu] = useState<GpuDetectionResult | null>(null);
+
+  const handleDetectGpu = async () => {
+    if (detectingGpu) return;
+    setDetectingGpu(true);
+    try {
+      const result = await detectLocalGpu(gpus);
+      setDetectedGpu(result);
+      if (result.matchedPreset) {
+        onSelectGpu(result.matchedPreset);
+        onEnsureOnlyFitsGpu?.();
+      }
+    } finally {
+      setDetectingGpu(false);
+    }
+  };
+
+  const handleSelectCandidateVram = (vramGb: number) => {
+    const preset = findClosestGpuPreset(vramGb, gpus);
+    onSelectGpu(preset);
+    onEnsureOnlyFitsGpu?.();
+    setDetectedGpu((prev) =>
+      prev
+        ? {
+            ...prev,
+            detectedVramGb: vramGb,
+            matchedPreset: preset,
+            status: 'exact',
+            note: `Set to ${vramGb} GB (${preset.shortLabel} preset) for ${prev.gpuName}. Showing models that fit your hardware.`,
+          }
+        : null
+    );
+  };
 
   const activeQuantInfo = quantLevels.find((q) => q.key === selectedQuant);
   const fitRatio = totalCount > 0 ? Math.round((fittingCount / totalCount) * 100) : 0;
@@ -92,8 +138,24 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
           </span>
         </div>
 
-        {/* Telemetry & Reset Controls */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Telemetry, Detect GPU & Reset Controls */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {/* Detect my GPU Button */}
+          <button
+            type="button"
+            onClick={handleDetectGpu}
+            disabled={detectingGpu}
+            title="Detect your graphics card via WebGPU / WebGL and automatically match your VRAM budget"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-600/35 bg-cyan-600/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-800 shadow-2xs transition hover:border-cyan-600/60 hover:bg-cyan-600/20 disabled:cursor-wait disabled:opacity-70 dark:border-cyan-400/35 dark:bg-cyan-400/10 dark:text-cyan-300 dark:hover:bg-cyan-400/20"
+          >
+            {detectingGpu ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Cpu className="h-3.5 w-3.5" />
+            )}
+            <span>{detectingGpu ? 'Detecting…' : 'Detect my GPU'}</span>
+          </button>
+
           {/* Interactive Runnable Filter Pill */}
           <button
             type="button"
@@ -125,11 +187,14 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
           {/* Reset to Default Button */}
           <button
             type="button"
-            onClick={handleReset}
-            disabled={isDefaultConfig}
+            onClick={() => {
+              setDetectedGpu(null);
+              handleReset();
+            }}
+            disabled={isDefaultConfig && !detectedGpu}
             title="Reset configuration to 24 GB, Q4, 32K context"
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all ${
-              isDefaultConfig
+              isDefaultConfig && !detectedGpu
                 ? 'cursor-not-allowed border-transparent text-slate-400 opacity-50 dark:text-slate-500'
                 : 'border-slate-300 bg-white text-slate-700 shadow-2xs hover:border-slate-400 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600'
             }`}
@@ -139,6 +204,87 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Detected GPU Status Banner */}
+      {detectedGpu && (
+        <div
+          role="status"
+          className={`animate-fade-in border-b px-5 py-3 text-xs ${
+            detectedGpu.status === 'exact'
+              ? 'border-teal-500/20 bg-teal-500/[0.06] dark:border-teal-400/20 dark:bg-teal-950/30'
+              : detectedGpu.status === 'unified' || detectedGpu.status === 'multi-variant'
+              ? 'border-cyan-500/25 bg-cyan-500/[0.06] dark:border-cyan-400/20 dark:bg-cyan-950/30'
+              : 'border-amber-500/25 bg-amber-500/[0.07] dark:border-amber-400/20 dark:bg-amber-950/30'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              {detectedGpu.status === 'exact' ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+              ) : detectedGpu.status === 'unified' || detectedGpu.status === 'multi-variant' ? (
+                <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
+              ) : (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              )}
+
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display font-bold text-slate-950 dark:text-white">
+                    {detectedGpu.gpuName}
+                  </span>
+                  {detectedGpu.detectedVramGb && (
+                    <span className="rounded-md bg-teal-600/15 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-teal-800 dark:bg-teal-400/15 dark:text-teal-300">
+                      {detectedGpu.detectedVramGb} GB{' '}
+                      {detectedGpu.status === 'unified' ? 'Unified' : 'VRAM'}
+                    </span>
+                  )}
+                  <span className="rounded-md border border-slate-200/80 bg-white/70 px-1.5 py-0.5 font-mono-num text-[10px] text-slate-500 dark:border-slate-700/80 dark:bg-slate-900/60 dark:text-slate-400">
+                    via {detectedGpu.method}
+                  </span>
+                </div>
+
+                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {detectedGpu.note}
+                </p>
+
+                {detectedGpu.candidateVramOptions.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                      Confirm memory:
+                    </span>
+                    {detectedGpu.candidateVramOptions.map((gb) => {
+                      const isCurrent = selectedGpu.vramGb === findClosestGpuPreset(gb, gpus).vramGb;
+                      return (
+                        <button
+                          key={gb}
+                          type="button"
+                          onClick={() => handleSelectCandidateVram(gb)}
+                          className={`rounded-md px-2 py-0.5 font-mono-num text-[11px] font-semibold transition ${
+                            isCurrent
+                              ? 'bg-teal-600 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                              : 'border border-slate-200 bg-white text-slate-700 hover:border-teal-500/50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-teal-400/50 dark:hover:text-teal-300'
+                          }`}
+                        >
+                          {gb} GB
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDetectedGpu(null)}
+              aria-label="Dismiss GPU detection banner"
+              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Visual Memory Allocation & Headroom Bar */}
       <div className="border-b border-slate-100 bg-slate-50/40 px-5 py-2.5 dark:border-slate-800/40 dark:bg-[#0e121b]">

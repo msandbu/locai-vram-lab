@@ -324,6 +324,7 @@ export const App: React.FC = () => {
                   onToggleOnlyFitsGpu={() =>
                     setFitFilter((prev) => (prev === 'runnable-only' ? 'all' : 'runnable-only'))
                   }
+                  onEnsureOnlyFitsGpu={() => setFitFilter('runnable-only')}
                 />
               </div>
             </div>
