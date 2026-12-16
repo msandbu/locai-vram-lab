@@ -6,7 +6,7 @@ import {
   QuantKey,
 } from '../types/models';
 import { getCreatorInitials } from '../utils/vram';
-import { ArchFilter, EnrichedModel } from './BenchmarkCharts';
+import { ArchFilter, EnrichedModel, FitFilter } from './BenchmarkCharts';
 import { CompatibilityBadge } from './CompatibilityBadge';
 import {
   ArrowDown,
@@ -34,8 +34,8 @@ interface ModelLeaderboardProps {
   onRequestMissingModel: (suggestedName?: string) => void;
   selectedCompareIds?: string[];
   onToggleCompare?: (modelId: string) => void;
-  onlyFitsGpu?: boolean;
-  onToggleOnlyFitsGpu?: () => void;
+  fitFilter?: FitFilter;
+  onChangeFitFilter?: (filter: FitFilter) => void;
   archFilter?: ArchFilter;
   onChangeArchFilter?: (filter: ArchFilter) => void;
 }
@@ -53,13 +53,13 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
   onRequestMissingModel,
   selectedCompareIds = [],
   onToggleCompare,
-  onlyFitsGpu: controlledOnlyFitsGpu,
-  onToggleOnlyFitsGpu,
+  fitFilter: controlledFitFilter,
+  onChangeFitFilter,
   archFilter: controlledArchFilter,
   onChangeArchFilter,
 }) => {
   const [query, setQuery] = useState('');
-  const [internalOnlyFitsGpu, setInternalOnlyFitsGpu] = useState(true);
+  const [internalFitFilter, setInternalFitFilter] = useState<FitFilter>('runnable-only');
   const [internalArchFilter, setInternalArchFilter] = useState<ArchFilter>('all');
   const [permissiveOnly, setPermissiveOnly] = useState(false);
   const [sortField, setSortField] = useState<SortField>('coding');
@@ -76,14 +76,13 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
     [items]
   );
 
-  const rawOnlyFitsGpu = controlledOnlyFitsGpu ?? internalOnlyFitsGpu;
-  const onlyFitsGpu = rawOnlyFitsGpu && hasAnyRunnableInItems;
-  const toggleOnlyFitsGpu = () => {
-    if (onToggleOnlyFitsGpu) {
-      onToggleOnlyFitsGpu();
-    } else {
-      setInternalOnlyFitsGpu((v) => !v);
-    }
+  const rawFitFilter = controlledFitFilter ?? internalFitFilter;
+  const effectiveFitFilter: FitFilter =
+    rawFitFilter === 'runnable-only' && !hasAnyRunnableInItems ? 'all' : rawFitFilter;
+
+  const setFitFilter = (next: FitFilter) => {
+    setInternalFitFilter(next);
+    onChangeFitFilter?.(next);
   };
 
   const handleSort = (field: SortField) => {
@@ -93,6 +92,12 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
       setSortField(field);
       setSortDir(field === 'vram' ? 'asc' : 'desc');
     }
+  };
+
+  const matchesFitFilter = (vram: EnrichedModel['vram'], filter: FitFilter) => {
+    if (filter === 'runnable-only') return vram.isRunnable;
+    if (filter === 'with-offload') return vram.isRunnable || vram.fitStatus === 'offload';
+    return true;
   };
 
   const matchesNonFitFilters = (model: LocalAIModel, q: string) => {
@@ -110,16 +115,17 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
 
   const hiddenByGpuSearchCount = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q || !onlyFitsGpu) return 0;
-    return items.filter(({ model, vram }) => !vram.isRunnable && matchesNonFitFilters(model, q))
-      .length;
-  }, [items, query, onlyFitsGpu, archFilter, permissiveOnly]);
+    if (!q || effectiveFitFilter === 'all') return 0;
+    return items.filter(
+      ({ model, vram }) => !matchesFitFilter(vram, effectiveFitFilter) && matchesNonFitFilters(model, q)
+    ).length;
+  }, [items, query, effectiveFitFilter, archFilter, permissiveOnly]);
 
   const filteredAndSorted = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items
       .filter(({ model, vram }) => {
-        if (onlyFitsGpu && !vram.isRunnable) return false;
+        if (!matchesFitFilter(vram, effectiveFitFilter)) return false;
         return matchesNonFitFilters(model, q);
       })
       .sort((a, b) => {
@@ -146,16 +152,17 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
         }
         return sortDir === 'desc' ? -cmp : cmp;
       });
-  }, [items, query, onlyFitsGpu, archFilter, permissiveOnly, sortField, sortDir]);
+  }, [items, query, effectiveFitFilter, archFilter, permissiveOnly, sortField, sortDir]);
 
   const hasActiveFilters =
-    query.trim().length > 0 || onlyFitsGpu || archFilter !== 'all' || permissiveOnly;
+    query.trim().length > 0 ||
+    rawFitFilter !== 'runnable-only' ||
+    archFilter !== 'all' ||
+    permissiveOnly;
 
   const resetFilters = () => {
     setQuery('');
-    if (onlyFitsGpu) {
-      toggleOnlyFitsGpu();
-    }
+    setFitFilter('runnable-only');
     setArchFilter('all');
     setPermissiveOnly(false);
   };
@@ -235,19 +242,47 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            aria-pressed={onlyFitsGpu}
-            onClick={toggleOnlyFitsGpu}
-            className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-all duration-150 ${
-              onlyFitsGpu
-                ? 'border-teal-700 bg-teal-700 font-semibold text-white shadow-2xs dark:border-teal-500 dark:bg-teal-500 dark:text-slate-950'
-                : 'border-slate-200/80 bg-slate-50/50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800'
-            }`}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Fits {selectedGpu.shortLabel} Only
-          </button>
+          {/* Unified 3-state Hardware Fit Filter */}
+          <div className="inline-flex h-8.5 items-center rounded-lg border border-slate-200/80 bg-slate-50/50 p-0.5 text-xs dark:border-slate-800/80 dark:bg-slate-900/50">
+            <button
+              type="button"
+              aria-pressed={effectiveFitFilter === 'runnable-only'}
+              onClick={() => setFitFilter('runnable-only')}
+              disabled={!hasAnyRunnableInItems}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                effectiveFitFilter === 'runnable-only'
+                  ? 'bg-teal-700 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                  : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              <CheckCircle2 className="h-3 w-3" />
+              Fits {selectedGpu.shortLabel}
+            </button>
+            <button
+              type="button"
+              aria-pressed={effectiveFitFilter === 'with-offload'}
+              onClick={() => setFitFilter('with-offload')}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
+                effectiveFitFilter === 'with-offload'
+                  ? 'bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950'
+                  : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              + Offload
+            </button>
+            <button
+              type="button"
+              aria-pressed={effectiveFitFilter === 'all'}
+              onClick={() => setFitFilter('all')}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
+                effectiveFitFilter === 'all'
+                  ? 'bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950'
+                  : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              All
+            </button>
+          </div>
 
           <div className="inline-flex h-8.5 items-center rounded-lg border border-slate-200/80 bg-slate-50/50 p-0.5 text-xs dark:border-slate-800/80 dark:bg-slate-900/50">
             {(['all', 'Dense', 'MoE'] as ArchFilter[]).map((arch) => (
@@ -308,7 +343,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
           </span>
           <button
             type="button"
-            onClick={toggleOnlyFitsGpu}
+            onClick={() => setFitFilter('all')}
             className="rounded-lg bg-amber-900 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-amber-950 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
           >
             Show all matching
@@ -316,8 +351,14 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
         </div>
       )}
 
+      {/* Mobile horizontal scroll affordance */}
+      <div className="flex items-center justify-between text-[11px] text-slate-600 md:hidden dark:text-slate-400">
+        <span>Tap any model name for full specs &amp; CLI</span>
+        <span className="font-mono-num">Scroll → for VRAM &amp; Speed</span>
+      </div>
+
       {/* Clean Modern Data Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-slate-800/80 dark:bg-[#11151f]">
+      <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-slate-800/80 dark:bg-[#11151f]">
         <div className="overflow-x-auto locai-scrollbar">
           <table className="w-full text-left text-xs">
             <thead>
@@ -351,24 +392,24 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                     Intelligence <SortIcon field="intelligence" />
                   </button>
                 </th>
-                <th className="min-w-[270px] px-4 py-3" aria-sort={getAriaSort('vram')}>
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleSort('vram')}
-                      className="inline-flex items-center gap-1 uppercase hover:text-slate-950 dark:hover:text-white"
-                    >
-                      VRAM Footprint <SortIcon field="vram" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSort('speed')}
-                      className="inline-flex items-center gap-1 uppercase hover:text-slate-950 dark:hover:text-white"
-                      title="Sort by estimated decode speed (tokens/sec)"
-                    >
-                      Speed <SortIcon field="speed" />
-                    </button>
-                  </div>
+                <th className="min-w-[235px] px-4 py-3" aria-sort={getAriaSort('vram')}>
+                  <button
+                    type="button"
+                    onClick={() => handleSort('vram')}
+                    className="inline-flex items-center gap-1 uppercase hover:text-slate-950 dark:hover:text-white"
+                  >
+                    VRAM Footprint <SortIcon field="vram" />
+                  </button>
+                </th>
+                <th className="min-w-[100px] px-3 py-3" aria-sort={getAriaSort('speed')}>
+                  <button
+                    type="button"
+                    onClick={() => handleSort('speed')}
+                    className="inline-flex items-center gap-1 uppercase hover:text-slate-950 dark:hover:text-white"
+                    title="Sort by estimated decode speed (tokens/sec)"
+                  >
+                    Est. Speed <SortIcon field="speed" />
+                  </button>
                 </th>
                 <th className="min-w-[130px] px-3 py-3" aria-sort={getAriaSort('context')}>
                   <button
@@ -385,7 +426,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {filteredAndSorted.length === 0 ? (
                 <tr>
-                  <td colSpan={onToggleCompare ? 8 : 7} className="px-6 py-14 text-center text-sm text-slate-600 dark:text-slate-400">
+                  <td colSpan={onToggleCompare ? 9 : 8} className="px-6 py-14 text-center text-sm text-slate-600 dark:text-slate-400">
                     <div>
                       No models match your active search or hardware filters.
                     </div>
@@ -432,15 +473,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                   return (
                     <tr
                       key={model.id}
-                      tabIndex={0}
                       onClick={() => onSelectModel(model)}
-                      onKeyDown={(e) => {
-                        if (e.target !== e.currentTarget) return;
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onSelectModel(model);
-                        }
-                      }}
                       className={`group cursor-pointer transition-colors ${
                         isCompared
                           ? 'bg-teal-500/[0.04] dark:bg-teal-500/[0.06]'
@@ -489,12 +522,19 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                           </div>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-display text-sm font-bold text-slate-950 transition-colors group-hover:text-teal-600 dark:text-white dark:group-hover:text-teal-400">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelectModel(model);
+                                }}
+                                className="text-left font-display text-sm font-bold text-slate-950 transition-colors hover:text-teal-700 group-hover:text-teal-700 dark:text-white dark:hover:text-teal-400 dark:group-hover:text-teal-400"
+                              >
                                 {model.name}
-                              </span>
+                              </button>
                               {model.reasoning && (
                                 <span
-                                  className="inline-flex items-center gap-0.5 rounded border border-cyan-500/20 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300"
+                                  className="inline-flex items-center gap-0.5 rounded border border-cyan-500/20 bg-cyan-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-cyan-800 dark:text-cyan-300"
                                   title="Supports extended reasoning / thinking chains"
                                 >
                                   <Sparkles className="h-2.5 w-2.5" />
@@ -502,7 +542,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400">
                               <span>{model.creator}</span>
                               <span>•</span>
                               <span>{model.license}</span>
@@ -520,16 +560,16 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                               : `${model.totalParamsB}B`}
                           </span>
                           <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                            className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
                               model.architecture === 'MoE'
-                                ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
-                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                ? 'bg-indigo-500/10 text-indigo-800 dark:text-indigo-300'
+                                : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                             }`}
                           >
                             {model.architecture}
                           </span>
                         </div>
-                        <div className="mt-0.5 font-mono-num text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
                           {model.architecture === 'MoE'
                             ? `${model.activeParamsB}B active`
                             : 'Dense weights'}
@@ -616,25 +656,34 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                           })}
                         </div>
 
-                        <div className="mt-1 flex items-center justify-between font-mono-num text-[10px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-1 flex items-center justify-between font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
                           <span>
                             {vram.weightsGb}G wt + {vram.kvCacheGb}G kv
                           </span>
                           {vram.headroomGb >= 0 ? (
-                            <span className="inline-flex items-center gap-1.5 text-teal-700 dark:text-teal-400 font-medium">
-                              <span>+{vram.headroomGb}G free</span>
-                              {vram.estTokensPerSec && (
-                                <span className="inline-flex items-center gap-0.5 text-slate-600 dark:text-slate-300">
-                                  · <Zap className="h-2.5 w-2.5 text-amber-500" />~{vram.estTokensPerSec}t/s
-                                </span>
-                              )}
+                            <span className="font-medium text-teal-800 dark:text-teal-400">
+                              +{vram.headroomGb}G free
                             </span>
                           ) : (
-                            <span className="text-rose-600 dark:text-rose-400 font-medium">
+                            <span className="font-medium text-rose-700 dark:text-rose-400">
                               Min {vram.minTierLabel}
                             </span>
                           )}
                         </div>
+                      </td>
+
+                      {/* 5b. Dedicated Est. Speed column (F11) */}
+                      <td className="px-3 py-3.5">
+                        {vram.estTokensPerSec ? (
+                          <span className="inline-flex items-center gap-1 font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
+                            <Zap className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                            ~{vram.estTokensPerSec} t/s
+                          </span>
+                        ) : (
+                          <span className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400">
+                            —
+                          </span>
+                        )}
                       </td>
 
                       {/* 6. Context & Quant Tag */}
@@ -644,16 +693,24 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                             ? `${(model.contextWindowK / 1000).toFixed(0)}M max`
                             : `${model.contextWindowK}K max`}
                         </div>
-                        <div className="mt-0.5 truncate font-mono-num text-[10px] text-cyan-700 dark:text-cyan-400">
+                        <div className="mt-0.5 truncate font-mono-num text-[11px] text-teal-800 dark:text-cyan-400">
                           {model.recommendedQuant}
                         </div>
                       </td>
 
                       {/* 7. Chevron Action */}
                       <td className="px-4 py-3.5 text-right">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition group-hover:border-teal-500 group-hover:bg-teal-500 group-hover:text-white dark:border-slate-800 dark:text-slate-400 dark:group-hover:text-slate-950">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectModel(model);
+                          }}
+                          aria-label={`Inspect ${model.name} details`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition group-hover:border-teal-700 group-hover:bg-teal-700 group-hover:text-white dark:border-slate-800 dark:text-slate-400 dark:group-hover:border-teal-400 dark:group-hover:bg-teal-400 dark:group-hover:text-slate-950"
+                        >
                           <ChevronRight className="h-3.5 w-3.5" />
-                        </span>
+                        </button>
                       </td>
                     </tr>
                   );

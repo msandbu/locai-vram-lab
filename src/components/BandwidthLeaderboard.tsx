@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   GpuPreset,
   MemoryArchitecture,
@@ -132,12 +132,44 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
   );
   const [sortField, setSortField] = useState<BandwidthSortField>('bandwidth');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
+  const userPickedWorkloadRef = useRef(false);
 
   useEffect(() => {
-    if (selectedGpu?.vramGb) {
+    if (selectedGpu?.vramGb && !userPickedWorkloadRef.current) {
       setSelectedWorkloadId(getDefaultWorkloadId(selectedGpu.vramGb));
     }
   }, [selectedGpu?.vramGb]);
+
+  const vendorStats = useMemo(() => {
+    const byVendor = (v: SiliconVendor) => entries.filter((e) => e.vendor === v);
+    const maxBw = (list: SiliconBandwidthEntry[]) =>
+      list.reduce((m, e) => Math.max(m, e.bandwidthGbS), 0);
+    const maxMem = (list: SiliconBandwidthEntry[]) =>
+      list.reduce((m, e) => Math.max(m, e.maxMemoryGb), 0);
+
+    const apple = byVendor('Apple');
+    const nvidia = byVendor('NVIDIA');
+    const amd = byVendor('AMD');
+
+    return {
+      Apple: {
+        peakBw: maxBw(apple),
+        maxMem: maxMem(apple),
+      },
+      NVIDIA: {
+        discreteBw: maxBw(nvidia.filter((e) => e.architecture === 'Discrete VRAM')),
+        unifiedBw: maxBw(nvidia.filter((e) => e.architecture === 'Unified Memory')),
+        discreteMem: maxMem(nvidia.filter((e) => e.architecture === 'Discrete VRAM')),
+        unifiedMem: maxMem(nvidia.filter((e) => e.architecture === 'Unified Memory')),
+      },
+      AMD: {
+        discreteBw: maxBw(amd.filter((e) => e.architecture === 'Discrete VRAM')),
+        unifiedBw: maxBw(amd.filter((e) => e.architecture === 'Unified Memory')),
+        discreteMem: maxMem(amd.filter((e) => e.architecture === 'Discrete VRAM')),
+        unifiedMem: maxMem(amd.filter((e) => e.architecture === 'Unified Memory')),
+      },
+    };
+  }, [entries]);
 
   const activeWorkload =
     WORKLOADS.find((w) => w.id === selectedWorkloadId) ?? WORKLOADS[2];
@@ -248,7 +280,10 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                   key={wl.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setSelectedWorkloadId(wl.id)}
+                  onClick={() => {
+                    userPickedWorkloadRef.current = true;
+                    setSelectedWorkloadId(wl.id);
+                  }}
                   className={`rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-medium transition-all ${
                     active
                       ? 'bg-teal-700 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
@@ -263,10 +298,19 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
         </div>
       </div>
 
-      {/* 3-Vendor Architecture Breakdown Cards (Apple vs NVIDIA vs AMD) */}
+      {/* 3-Vendor Architecture Breakdown Cards (clickable vendor filters derived from entries) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {/* Apple Card */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#11151f]">
+        <button
+          type="button"
+          aria-pressed={vendorFilter === 'Apple'}
+          onClick={() => setVendorFilter((v) => (v === 'Apple' ? 'all' : 'Apple'))}
+          className={`rounded-2xl border p-4 text-left shadow-2xs transition ${
+            vendorFilter === 'Apple'
+              ? 'border-teal-700 bg-teal-500/[0.04] ring-1 ring-teal-700/30 dark:border-teal-400 dark:bg-teal-500/[0.08]'
+              : 'border-slate-200/90 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#11151f] dark:hover:border-slate-700'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-slate-700 dark:bg-slate-300" />
@@ -282,25 +326,34 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
             <div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">Peak Unified BW</div>
               <div className="text-sm font-bold text-slate-900 dark:text-white">
-                1,228 GB/s
+                {vendorStats.Apple.peakBw.toLocaleString()} GB/s
               </div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">M5 Ultra (1024-bit)</div>
             </div>
             <div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">Max Local Pool</div>
               <div className="text-sm font-bold text-slate-900 dark:text-white">
-                512 GB
+                {vendorStats.Apple.maxMem} GB
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400">~448 GB GPU-wired</div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-400">Unified memory</div>
             </div>
           </div>
           <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             Pairs massive unified RAM with ultra-wide 512-bit (<code className="font-mono-num">M4/M5 Max</code>) and 1024-bit (<code className="font-mono-num">Ultra</code>) buses—delivering <strong>2.2x–4.8x</strong> faster decode than 256-bit unified PCs.
           </p>
-        </div>
+        </button>
 
         {/* NVIDIA Card */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#11151f]">
+        <button
+          type="button"
+          aria-pressed={vendorFilter === 'NVIDIA'}
+          onClick={() => setVendorFilter((v) => (v === 'NVIDIA' ? 'all' : 'NVIDIA'))}
+          className={`rounded-2xl border p-4 text-left shadow-2xs transition ${
+            vendorFilter === 'NVIDIA'
+              ? 'border-teal-700 bg-teal-500/[0.04] ring-1 ring-teal-700/30 dark:border-teal-400 dark:bg-teal-500/[0.08]'
+              : 'border-slate-200/90 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#11151f] dark:hover:border-slate-700'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
@@ -316,14 +369,14 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
             <div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">Discrete / Unified</div>
               <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                1,792 / 273 GB/s
+                {vendorStats.NVIDIA.discreteBw.toLocaleString()} / {vendorStats.NVIDIA.unifiedBw.toLocaleString()} GB/s
               </div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">RTX 5090 vs GB10</div>
             </div>
             <div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">Max Local Pool</div>
               <div className="text-sm font-bold text-slate-900 dark:text-white">
-                96G VRAM / 128G UMA
+                {vendorStats.NVIDIA.discreteMem}G VRAM / {vendorStats.NVIDIA.unifiedMem}G UMA
               </div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">PRO 6000 / DGX Spark</div>
             </div>
@@ -331,10 +384,19 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
           <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             Unmatched discrete GDDR7 speed &amp; CUDA prompt prefill, but consumer GPUs cap at 32 GB—while unified <code className="font-mono-num">DGX Spark (128 GB)</code> is throttled by a 256-bit bus (<code className="font-mono-num">273 GB/s</code>).
           </p>
-        </div>
+        </button>
 
         {/* AMD Card */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-[#11151f]">
+        <button
+          type="button"
+          aria-pressed={vendorFilter === 'AMD'}
+          onClick={() => setVendorFilter((v) => (v === 'AMD' ? 'all' : 'AMD'))}
+          className={`rounded-2xl border p-4 text-left shadow-2xs transition ${
+            vendorFilter === 'AMD'
+              ? 'border-teal-700 bg-teal-500/[0.04] ring-1 ring-teal-700/30 dark:border-teal-400 dark:bg-teal-500/[0.08]'
+              : 'border-slate-200/90 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#11151f] dark:hover:border-slate-700'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
@@ -350,14 +412,14 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
             <div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">Discrete / Unified</div>
               <div className="text-sm font-bold text-rose-700 dark:text-rose-400">
-                960 / 256 GB/s
+                {vendorStats.AMD.discreteBw.toLocaleString()} / {vendorStats.AMD.unifiedBw.toLocaleString()} GB/s
               </div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">7900 XTX vs Strix Halo</div>
             </div>
             <div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">Max Local Pool</div>
               <div className="text-sm font-bold text-slate-900 dark:text-white">
-                48G VRAM / 128G UMA
+                {vendorStats.AMD.discreteMem}G VRAM / {vendorStats.AMD.unifiedMem}G UMA
               </div>
               <div className="text-[11px] text-slate-600 dark:text-slate-400">W7900 / AI Max+ 395</div>
             </div>
@@ -365,7 +427,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
           <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             <code className="font-mono-num">Ryzen AI Max+ 395</code> brings affordable 128 GB unified RAM to Windows/Linux PCs—great for sparse MoEs (<code className="font-mono-num">30B-A3B</code>), while <code className="font-mono-num">7900 XTX / W7900</code> push fast discrete ROCm.
           </p>
-        </div>
+        </button>
       </div>
 
       {/* Main Leaderboard Card */}
@@ -445,7 +507,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
         <div className="overflow-x-auto locai-scrollbar">
           <table className="w-full min-w-[920px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-slate-200/70 bg-slate-50/50 text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-800/70 dark:bg-[#0c0f16] dark:text-slate-400">
+              <tr className="border-b border-slate-200/70 bg-slate-50/50 text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:border-slate-800/70 dark:bg-[#0c0f16] dark:text-slate-400">
                 <th className="w-12 px-4 py-3 text-center">#</th>
                 <th className="px-4 py-3">Hardware &amp; Memory Type</th>
                 <th className="px-3 py-3" aria-sort={getAriaSort('memory')}>
@@ -520,7 +582,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                     <td className="px-4 py-3">
                       <div className="flex items-start gap-3">
                         <div
-                          className="mt-0.5 flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg font-display text-[10px] font-bold text-white shadow-2xs ring-1 ring-black/5 dark:ring-white/10"
+                          className="mt-0.5 flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg font-display text-[11px] font-bold text-white shadow-2xs ring-1 ring-black/5 dark:ring-white/10"
                           style={{ backgroundColor: style.monogramBg }}
                         >
                           {entry.vendor === 'NVIDIA'
@@ -535,16 +597,16 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                               {entry.name}
                             </span>
                             <span
-                              className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
+                              className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${
                                 isUnified
                                   ? 'border-teal-500/25 bg-teal-500/10 text-teal-800 dark:text-teal-300'
-                                  : 'border-slate-200 bg-slate-100/70 text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300'
+                                  : 'border-slate-200 bg-slate-100/70 text-slate-700 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300'
                               }`}
                             >
                               {entry.architecture}
                             </span>
                           </div>
-                          <p className="mt-0.5 max-w-md text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                          <p className="mt-0.5 max-w-md text-xs leading-snug text-slate-600 dark:text-slate-400">
                             {entry.notes}
                           </p>
                         </div>
@@ -556,12 +618,12 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                       <div className="font-mono-num text-xs font-bold text-slate-900 dark:text-white">
                         {entry.usableVramGb} GB{' '}
                         {entry.usableVramGb < entry.maxMemoryGb && (
-                          <span className="font-normal text-slate-500 dark:text-slate-400">
+                          <span className="font-normal text-slate-600 dark:text-slate-400">
                             / {entry.maxMemoryGb}G
                           </span>
                         )}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
                         {entry.memoryType}
                       </div>
                     </td>
@@ -571,7 +633,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                       <span className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {entry.busWidthBits}-bit
                       </span>
-                      <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
                         {entry.formFactor}
                       </div>
                     </td>
@@ -581,10 +643,10 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="font-mono-num text-xs font-bold text-slate-950 dark:text-white">
                           {entry.bandwidthGbS.toLocaleString()}{' '}
-                          <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">GB/s</span>
+                          <span className="text-[11px] font-normal text-slate-600 dark:text-slate-400">GB/s</span>
                         </span>
                         <span
-                          className={`rounded border px-1.5 py-0.5 font-mono-num text-[10px] font-medium ${style.badge}`}
+                          className={`rounded border px-1.5 py-0.5 font-mono-num text-[11px] font-medium ${style.badge}`}
                         >
                           {entry.vendor}
                         </span>
@@ -602,7 +664,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                       <div className="font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {entry.tdpWatts}W
                       </div>
-                      <div className="mt-0.5 font-mono-num text-[10px] text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
                         {gbPerSecPer100W} GB/s/100W
                       </div>
                     </td>
@@ -614,7 +676,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                           <span className="inline-flex items-center gap-1 rounded-lg bg-teal-500/12 px-2.5 py-1 font-mono-num text-xs font-bold text-teal-800 dark:text-teal-300">
                             <Zap className="h-3 w-3" />~{estTokS} tok/s
                           </span>
-                          <span className="mt-0.5 font-mono-num text-[10px] text-slate-500 dark:text-slate-400">
+                          <span className="mt-0.5 font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
                             {Math.round((activeWorkload.requiredGb / entry.usableVramGb) * 100)}% mem used
                           </span>
                         </div>
@@ -623,7 +685,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                           <span className="rounded-lg bg-rose-500/12 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-rose-700 dark:text-rose-300">
                             VRAM OOM
                           </span>
-                          <span className="mt-0.5 font-mono-num text-[10px] text-slate-500 dark:text-slate-400">
+                          <span className="mt-0.5 font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
                             Needs {activeWorkload.requiredGb}G &gt; {entry.usableVramGb}G
                           </span>
                         </div>

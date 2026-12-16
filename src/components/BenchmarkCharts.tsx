@@ -244,7 +244,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
       return ((Math.log2(clamped) - logMin) / (logMax - logMin)) * 100;
     };
 
-    const yMax = yMetric === 'coding' ? 100 : 70;
+    const yMax = yMetric === 'coding' ? 106 : 70;
     const yMin = yMetric === 'coding' ? 35 : 0;
 
     const yPct = (val: number) => {
@@ -593,44 +593,68 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-[#11151f]">
         {/* Navigation Tabs Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 bg-slate-50/60 px-4 py-2.5 sm:px-5 dark:border-slate-800/80 dark:bg-[#0c0f16]">
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="tablist"
+            aria-label="Visualization views"
+            onKeyDown={(e) => {
+              const order: ChartTab[] = ['scatter', 'dual-bars', 'vram-stack'];
+              const idx = order.indexOf(activeTab);
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                setActiveTab(order[(idx + 1) % order.length]);
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setActiveTab(order[(idx - 1 + order.length) % order.length]);
+              }
+            }}
+          >
             <button
+              id="tab-scatter"
               type="button"
               role="tab"
-              aria-selected={activeTab === "scatter"}
-              onClick={() => setActiveTab("scatter")}
+              aria-selected={activeTab === 'scatter'}
+              aria-controls="panel-scatter"
+              tabIndex={activeTab === 'scatter' ? 0 : -1}
+              onClick={() => setActiveTab('scatter')}
               className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === "scatter"
-                  ? "bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950"
-                  : "bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                activeTab === 'scatter'
+                  ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                  : 'bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
               GPU Memory vs. Score Map
             </button>
             <button
+              id="tab-dual-bars"
               type="button"
               role="tab"
-              aria-selected={activeTab === "dual-bars"}
-              onClick={() => setActiveTab("dual-bars")}
+              aria-selected={activeTab === 'dual-bars'}
+              aria-controls="panel-dual-bars"
+              tabIndex={activeTab === 'dual-bars' ? 0 : -1}
+              onClick={() => setActiveTab('dual-bars')}
               className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === "dual-bars"
-                  ? "bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950"
-                  : "bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                activeTab === 'dual-bars'
+                  ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                  : 'bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
               Coding &amp; Intelligence Ranking
             </button>
             <button
+              id="tab-vram-stack"
               type="button"
               role="tab"
-              aria-selected={activeTab === "vram-stack"}
-              onClick={() => setActiveTab("vram-stack")}
+              aria-selected={activeTab === 'vram-stack'}
+              aria-controls="panel-vram-stack"
+              tabIndex={activeTab === 'vram-stack' ? 0 : -1}
+              onClick={() => setActiveTab('vram-stack')}
               className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === "vram-stack"
-                  ? "bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950"
-                  : "bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                activeTab === 'vram-stack'
+                  ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                  : 'bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -785,13 +809,13 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
 
         {/* VIEW 1: GPU MEMORY VS SCORE SCATTER PLOT */}
         {activeTab === 'scatter' && (
-          <div className="p-4 sm:p-6">
+          <div id="panel-scatter" role="tabpanel" aria-labelledby="tab-scatter" className="p-4 sm:p-6">
             {/* Scatter Header */}
             <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-base font-bold text-slate-950 sm:text-lg dark:text-white">
+                <h2 className="font-display text-base font-bold text-slate-950 sm:text-lg dark:text-white">
                   Local {yMetric === 'coding' ? 'Coding' : 'Intelligence'} Capability by Hardware Footprint
-                </h3>
+                </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   {effectiveFitFilter === 'runnable-only'
                     ? `Showing only models that fit ${selectedGpu.name} (${selectedGpu.shortLabel}) at ${selectedQuant.toUpperCase()} + ${contextK}K context.`
@@ -892,7 +916,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       className="pointer-events-none absolute right-0 left-0 z-15 border-t-2 border-dashed border-amber-500/80 dark:border-amber-400/80"
                       style={{ top: `${top}%` }}
                     >
-                      <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-50/95 px-2 py-0.5 font-mono-num text-[9px] font-bold whitespace-nowrap text-amber-900 shadow-2xs backdrop-blur-xs sm:-top-3.5 sm:right-2 sm:left-auto sm:gap-1.5 sm:px-2.5 sm:text-[10px] dark:border-amber-400/40 dark:bg-amber-950/90 dark:text-amber-200">
+                      <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-50/95 px-2 py-0.5 font-mono-num text-[11px] font-bold whitespace-nowrap text-amber-900 shadow-2xs backdrop-blur-xs sm:-top-3.5 sm:right-2 sm:left-auto sm:gap-1.5 sm:px-2.5 dark:border-amber-400/40 dark:bg-amber-950/90 dark:text-amber-200">
                         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                         <span className="sm:hidden">
                           {FRONTIER_BASELINE.name} ({baselineScore})
@@ -989,19 +1013,22 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       ? 'left-0 -translate-x-1'
                       : 'left-1/2 -translate-x-1/2';
 
-                  // Semantic dot styling based on 4 compatibility tiers
+                  // Semantic dot styling based on 4 compatibility tiers (color + shape/stroke cues)
                   let dotRingClass = '';
+                  let dotShapeClass = 'rounded-full';
                   const dotBg = model.creatorColor;
 
                   if (vram.fitStatus === 'comfortable') {
                     dotRingClass =
                       'ring-2 ring-teal-500/70 border-white dark:border-slate-950 shadow-sm';
                   } else if (vram.fitStatus === 'tight') {
+                    dotShapeClass = 'rounded-[3px] rotate-45';
                     dotRingClass =
-                      'ring-2 ring-amber-500/70 border-white dark:border-slate-950 shadow-sm';
+                      'ring-2 ring-amber-500/80 border-white dark:border-slate-950 shadow-sm';
                   } else if (vram.fitStatus === 'offload') {
+                    dotShapeClass = 'rounded-sm';
                     dotRingClass =
-                      'ring-2 ring-indigo-500/60 border-white dark:border-slate-950 opacity-80';
+                      'ring-2 ring-indigo-500/60 border-dashed border-white dark:border-slate-950 opacity-85';
                   } else {
                     dotRingClass = 'border-white/70 opacity-45 dark:border-slate-900';
                   }
@@ -1034,10 +1061,10 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                           }
                         }}
                         aria-label={`${model.name}: ${score} score, ${vram.totalVramGb} GB VRAM (${vram.fitLabel})`}
-                        className="group relative flex h-7 w-7 items-center justify-center rounded-full sm:h-6 sm:w-6"
+                        className="group relative flex h-9 w-9 items-center justify-center rounded-full sm:h-6 sm:w-6"
                       >
                         <span
-                          className={`block rounded-full border-2 transition-transform duration-150 ${
+                          className={`block border-2 transition-transform duration-150 ${dotShapeClass} ${
                             isPareto ? 'h-4 w-4' : 'h-3.5 w-3.5'
                           } ${isHovered || pinnedId === model.id ? 'scale-125' : 'group-hover:scale-125'} ${dotRingClass}`}
                           style={{ backgroundColor: dotBg }}
@@ -1068,7 +1095,27 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               </div>
             </div>
 
+            {/* Empty State when 0 models match chart filters (F14) */}
+            {filteredScatterItems.length === 0 && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-950 dark:text-amber-200">
+                <span>
+                  No models match the active chart filters ({archFilter === 'all' ? 'All architectures' : archFilter}, {effectiveFitFilter}).
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setArchFilter('all');
+                    setFitFilter('all');
+                  }}
+                  className="rounded-lg bg-amber-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-amber-950 dark:bg-amber-400 dark:text-slate-950"
+                >
+                  Reset chart filters
+                </button>
+              </div>
+            )}
+
             {/* Unified Docked Telemetry Inspector Bar Below Chart (Desktop & Mobile — never covers plotted dots) */}
+            <div aria-live="polite">
             {hoveredItem ? (
               <div className="animate-fade-in mt-3 rounded-xl border border-teal-700/25 bg-slate-50/90 p-3.5 dark:border-teal-500/25 dark:bg-[#141926]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1187,17 +1234,18 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                 Hover or click any dot to inspect VRAM breakdown — click a pinned dot again for full specs.
               </p>
             )}
+            </div>
           </div>
         )}
 
         {/* VIEW 2: DUAL CAPABILITY BARS */}
         {activeTab === 'dual-bars' && (
-          <div className="p-5 sm:p-6">
+          <div id="panel-dual-bars" role="tabpanel" aria-labelledby="tab-dual-bars" className="p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-lg font-bold text-slate-950 sm:text-xl dark:text-white">
+                <h2 className="font-display text-lg font-bold text-slate-950 sm:text-xl dark:text-white">
                   Head-to-Head Coding &amp; Intelligence Ranking
-                </h3>
+                </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Sorted by {yMetric === 'coding' ? 'Coding Score (0–100)' : 'Intelligence Score'} · Tagged with live {selectedQuant.toUpperCase()} memory footprint
                 </p>
@@ -1262,14 +1310,28 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                     <span className="font-mono-num text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                       Closed API
                     </span>
-                    <div className="text-[10px] text-amber-700/70 dark:text-amber-400/70">
+                    <div className="text-[11px] text-amber-800 dark:text-amber-300">
                       0 GB Local VRAM
                     </div>
                   </div>
                 </div>
               </div>
 
-              {dualBarItems.map(({ model, vram }) => {
+              {dualBarItems.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-950 dark:text-amber-200">
+                  <span>No models match the active filters in this ranking view.</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setArchFilter('all');
+                      setFitFilter('all');
+                    }}
+                    className="rounded-lg bg-amber-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-amber-950 dark:bg-amber-400 dark:text-slate-950"
+                  >
+                    Reset chart filters
+                  </button>
+                </div>
+              ) : dualBarItems.map(({ model, vram }) => {
                 const fits = vram.isRunnable;
                 return (
                   <button
@@ -1325,7 +1387,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       >
                         {vram.totalVramGb} GB
                       </span>
-                      <span className="mt-0.5 text-[10px] text-slate-400">
+                      <span className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
                         {fits ? `Fits ${selectedGpu.shortLabel}` : `Min ${vram.minTierLabel}`}
                       </span>
                     </div>
@@ -1338,12 +1400,12 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
 
         {/* VIEW 3: STACKED MEMORY ALLOCATION */}
         {activeTab === 'vram-stack' && (
-          <div className="p-5 sm:p-6">
+          <div id="panel-vram-stack" role="tabpanel" aria-labelledby="tab-vram-stack" className="p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="font-display text-lg font-bold text-slate-950 sm:text-xl dark:text-white">
+                <h2 className="font-display text-lg font-bold text-slate-950 sm:text-xl dark:text-white">
                   VRAM Allocation Stack ({selectedQuant.toUpperCase()} + {contextK}K Context)
-                </h3>
+                </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Visualizes how Weights, KV Context Cache, and Driver Overhead add up against your{' '}
                   <strong className="text-teal-700 dark:text-teal-400">{selectedGpu.name}</strong> ceiling (0–{maxStackScaleGb} GB scale).
@@ -1366,7 +1428,21 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
             </div>
 
             <div className="relative max-h-[480px] space-y-2 overflow-y-auto pr-2 locai-scrollbar">
-              {stackBarItems.map(({ model, vram }) => {
+              {stackBarItems.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-950 dark:text-amber-200">
+                  <span>No models match the active filters in this VRAM stack view.</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setArchFilter('all');
+                      setFitFilter('all');
+                    }}
+                    className="rounded-lg bg-amber-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-amber-950 dark:bg-amber-400 dark:text-slate-950"
+                  >
+                    Reset chart filters
+                  </button>
+                </div>
+              ) : stackBarItems.map(({ model, vram }) => {
                 const wPct = Math.min(100, (vram.weightsGb / maxStackScaleGb) * 100);
                 const kvPct = Math.min(100 - wPct, (vram.kvCacheGb / maxStackScaleGb) * 100);
                 const ohPct = Math.min(100 - wPct - kvPct, (vram.overheadGb / maxStackScaleGb) * 100);
@@ -1384,7 +1460,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       <span className="font-display text-xs font-bold text-slate-950 group-hover:text-teal-600 dark:text-slate-100 dark:group-hover:text-teal-400">
                         {model.name}
                       </span>
-                      <span className="ml-1.5 font-mono-num text-[10px] text-slate-400">
+                      <span className="ml-1.5 font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
                         {formatParamsB(model.totalParamsB)}
                       </span>
                     </div>

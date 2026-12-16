@@ -43,8 +43,8 @@ type ActivePage = 'workbench' | 'guide' | 'hosting';
 const TIER_TABS: { key: TierFilter; label: string; hint: string }[] = [
   { key: 'all', label: 'All Weights', hint: 'Full catalog' },
   { key: 'tiny', label: 'Edge (≤4B)', hint: 'Laptops & iGPUs' },
-  { key: 'small', label: 'Desktop (7B–35B)', hint: '8GB–32GB GPUs' },
-  { key: 'medium', label: 'Workstation (40B–130B)', hint: '48GB–128GB rigs' },
+  { key: 'small', label: 'Desktop (>4B–40B)', hint: '8GB–32GB GPUs' },
+  { key: 'medium', label: 'Workstation (>40B–150B)', hint: '48GB–128GB rigs' },
   { key: 'large', label: 'Cluster / Ultra (150B+)', hint: '256GB+ MoEs' },
 ];
 
@@ -168,9 +168,15 @@ export const App: React.FC = () => {
     () => initialRig.cmp ?? []
   );
   const [compareNotice, setCompareNotice] = useState<string | null>(null);
+  const [lastEviction, setLastEviction] = useState<{
+    evictedId: string;
+    addedId: string;
+  } | null>(null);
   const [compareModalOpen, setCompareModalOpen] = useState<boolean>(false);
+  const [showStickyRig, setShowStickyRig] = useState<boolean>(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const hardwareDeckRef = useRef<HTMLDivElement | null>(null);
   const compareNoticeTimerRef = useRef<number | null>(null);
 
   const openFeedbackModal = (prefillName = '') => {
@@ -182,19 +188,63 @@ export const App: React.FC = () => {
     setSelectedCompareIds((prev) => {
       if (prev.includes(modelId)) {
         setCompareNotice(null);
+        setLastEviction(null);
         return prev.filter((id) => id !== modelId);
       }
       if (prev.length >= 4) {
-        const replaced = MODELS.find((m) => m.id === prev[0])?.name ?? prev[0];
+        const evictedId = prev[0];
+        const replaced = MODELS.find((m) => m.id === evictedId)?.name ?? evictedId;
         setCompareNotice(`Max 4 models — replaced ${replaced}`);
+        setLastEviction({ evictedId, addedId: modelId });
         if (compareNoticeTimerRef.current) window.clearTimeout(compareNoticeTimerRef.current);
-        compareNoticeTimerRef.current = window.setTimeout(() => setCompareNotice(null), 3500);
+        compareNoticeTimerRef.current = window.setTimeout(() => {
+          setCompareNotice(null);
+          setLastEviction(null);
+        }, 6000);
         return [...prev.slice(1), modelId];
       }
       setCompareNotice(null);
+      setLastEviction(null);
       return [...prev, modelId];
     });
   };
+
+  const undoLastEviction = () => {
+    if (!lastEviction) return;
+    setSelectedCompareIds((prev) => {
+      const withoutAdded = prev.filter((id) => id !== lastEviction.addedId);
+      if (withoutAdded.includes(lastEviction.evictedId)) return withoutAdded;
+      return [lastEviction.evictedId, ...withoutAdded].slice(0, 4);
+    });
+    setCompareNotice(null);
+    setLastEviction(null);
+  };
+
+  const handleResetAllDefaults = () => {
+    const g24 = GPUS.find((g) => g.vramGb === 24) ?? GPUS[0];
+    setSelectedGpu(g24);
+    setSelectedQuant('q4');
+    setContextK(32);
+    setKvQuantQ8(false);
+    setTierFilter('all');
+    setFitFilter('runnable-only');
+    setArchFilter('all');
+  };
+
+  useEffect(() => {
+    if (currentPage !== 'workbench' || !hardwareDeckRef.current) {
+      setShowStickyRig(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyRig(!entry.isIntersecting);
+      },
+      { threshold: 0, rootMargin: '-64px 0px 0px 0px' }
+    );
+    observer.observe(hardwareDeckRef.current);
+    return () => observer.disconnect();
+  }, [currentPage]);
 
   useEffect(() => {
     return () => {
@@ -359,6 +409,14 @@ export const App: React.FC = () => {
     [enrichedItems]
   );
 
+  const offloadCount = useMemo(
+    () => enrichedItems.filter((i) => i.vram.fitStatus === 'offload').length,
+    [enrichedItems]
+  );
+
+  const hasCustomFilters =
+    tierFilter !== 'all' || fitFilter !== 'runnable-only' || archFilter !== 'all';
+
   // Compared models list for comparison modal
   const comparedModelItems: ComparedModelItem[] = useMemo(() => {
     return selectedCompareIds
@@ -435,7 +493,7 @@ export const App: React.FC = () => {
               </div>
 
               {/* Rig Configuration Deck */}
-              <div className="mt-3">
+              <div ref={hardwareDeckRef} className="mt-3">
                 <HardwareBar
                   gpus={GPUS}
                   selectedGpu={selectedGpu}
@@ -448,16 +506,78 @@ export const App: React.FC = () => {
                   kvQuantQ8={kvQuantQ8}
                   onToggleKvQuant={() => setKvQuantQ8((v) => !v)}
                   fittingCount={fittingCount}
+                  offloadCount={offloadCount}
                   totalCount={enrichedItems.length}
-                  onlyFitsGpu={fitFilter === 'runnable-only' && fittingCount > 0}
-                  onToggleOnlyFitsGpu={() =>
-                    setFitFilter((prev) => (prev === 'runnable-only' ? 'all' : 'runnable-only'))
-                  }
+                  onResetDefaults={handleResetAllDefaults}
+                  fitFilter={fitFilter}
+                  onChangeFitFilter={setFitFilter}
                   onEnsureOnlyFitsGpu={() => setFitFilter('runnable-only')}
+                  hasCustomFilters={hasCustomFilters}
                 />
               </div>
             </div>
           </section>
+
+          {/* Compact Sticky Rig Switcher when HardwareBar scrolls out of view */}
+          {showStickyRig && (
+            <div
+              role="region"
+              aria-label="Active rig summary"
+              className="sticky top-[57px] z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-2xs dark:border-slate-800/80 dark:bg-[#0d111a]/95"
+            >
+              <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6 lg:px-8">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono-num font-bold text-teal-800 dark:text-teal-300">
+                    {selectedGpu.shortLabel}
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">·</span>
+                  <select
+                    aria-label="Quick switch quantization"
+                    value={selectedQuant}
+                    onChange={(e) => setSelectedQuant(e.target.value as QuantKey)}
+                    className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono-num text-xs font-semibold text-slate-900 uppercase dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    {QUANT_LEVELS.map((q) => (
+                      <option key={q.key} value={q.key}>
+                        {q.key.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Quick switch context window"
+                    value={contextK}
+                    onChange={(e) => setContextK(Number(e.target.value))}
+                    className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono-num text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    {[8, 32, 64, 128].map((k) => (
+                      <option key={k} value={k}>
+                        {k}K ctx
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    aria-pressed={kvQuantQ8}
+                    onClick={() => setKvQuantQ8((v) => !v)}
+                    className={`rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-semibold transition ${
+                      kvQuantQ8
+                        ? 'border-teal-700/40 bg-teal-700/15 text-teal-900 dark:border-teal-400/40 dark:bg-teal-400/15 dark:text-teal-300'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    Q8 KV: {kvQuantQ8 ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="text-xs font-semibold text-teal-800 hover:underline dark:text-teal-400"
+                >
+                  Change GPU ↑
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Main Workbench Content */}
           <main className="mx-auto max-w-7xl space-y-10 sm:space-y-12 px-4 py-5 sm:px-6 lg:px-8">
@@ -485,10 +605,8 @@ export const App: React.FC = () => {
               onRequestMissingModel={(name) => openFeedbackModal(name ?? '')}
               selectedCompareIds={selectedCompareIds}
               onToggleCompare={toggleCompare}
-              onlyFitsGpu={fitFilter === 'runnable-only'}
-              onToggleOnlyFitsGpu={() =>
-                setFitFilter((prev) => (prev === 'runnable-only' ? 'all' : 'runnable-only'))
-              }
+              fitFilter={fitFilter}
+              onChangeFitFilter={setFitFilter}
               archFilter={archFilter}
               onChangeArchFilter={setArchFilter}
             />
@@ -530,9 +648,18 @@ export const App: React.FC = () => {
             {compareNotice && (
               <span
                 role="status"
-                className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-200"
+                className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-200"
               >
-                {compareNotice}
+                <span>{compareNotice}</span>
+                {lastEviction && (
+                  <button
+                    type="button"
+                    onClick={undoLastEviction}
+                    className="rounded bg-amber-400 px-1.5 py-0.5 text-[11px] font-bold text-slate-950 transition hover:bg-amber-300"
+                  >
+                    Undo
+                  </button>
+                )}
               </span>
             )}
           </div>
@@ -590,7 +717,11 @@ export const App: React.FC = () => {
       )}
 
       {/* Footer */}
-      <footer className="border-t border-slate-200/80 bg-white py-10 text-xs text-slate-500 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-400">
+      <footer
+        className={`border-t border-slate-200/80 bg-white pt-10 text-xs text-slate-600 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-400 ${
+          selectedCompareIds.length > 0 ? 'pb-28' : 'pb-10'
+        }`}
+      >
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div>
             <span className="font-display text-sm font-bold text-slate-950 dark:text-white">
@@ -602,16 +733,16 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateTo('workbench')}
-              className="hover:text-teal-600 dark:hover:text-teal-400"
+              className="hover:text-teal-700 dark:hover:text-teal-400"
             >
               GPU Workbench
             </button>
             <button
               type="button"
               onClick={() => navigateTo('hosting')}
-              className="hover:text-teal-600 dark:hover:text-teal-400"
+              className="hover:text-teal-700 dark:hover:text-teal-400"
             >
-              Host LLMs Locally
+              Host Locally
             </button>
             <button
               type="button"
@@ -669,9 +800,12 @@ export const App: React.FC = () => {
         onClose={() => setInspectedModel(null)}
         selectedGpu={selectedGpu}
         selectedQuant={selectedQuant}
+        onSelectQuant={setSelectedQuant}
         quantLevels={QUANT_LEVELS}
         contextK={contextK}
         kvQuantQ8={kvQuantQ8}
+        isCompared={inspectedModel ? selectedCompareIds.includes(inspectedModel.id) : false}
+        onToggleCompare={toggleCompare}
       />
 
       {/* Model Side-by-Side Comparison Modal */}

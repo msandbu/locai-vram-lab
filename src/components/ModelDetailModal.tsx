@@ -7,17 +7,21 @@ import {
   QuantLevelInfo,
 } from '../types/models';
 import { estimateModelVram, getCreatorInitials } from '../utils/vram';
+import { buildRunCommand } from '../utils/cli';
 import { CompatibilityBadge } from './CompatibilityBadge';
-import { ExternalLink, X, Cpu, Check, Copy, AlertCircle } from 'lucide-react';
+import { ExternalLink, X, Cpu, Check, Copy, AlertCircle, Layers } from 'lucide-react';
 
 interface ModelDetailModalProps {
   model: LocalAIModel | null;
   onClose: () => void;
   selectedGpu: GpuPreset;
   selectedQuant: QuantKey;
+  onSelectQuant?: (q: QuantKey) => void;
   quantLevels: QuantLevelInfo[];
   contextK: number;
   kvQuantQ8: boolean;
+  isCompared?: boolean;
+  onToggleCompare?: (modelId: string) => void;
 }
 
 const FOCUSABLE_SELECTOR =
@@ -28,9 +32,12 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
   onClose,
   selectedGpu,
   selectedQuant,
+  onSelectQuant,
   quantLevels,
   contextK,
   kvQuantQ8,
+  isCompared = false,
+  onToggleCompare,
 }) => {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -76,28 +83,8 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
 
   const dynamicRunCommand = useMemo(() => {
     if (!model) return '';
-    const base = model.runCommand || `ollama run ${model.id.toLowerCase()}`;
-    const isLlamaCpp = /\b(llama-cli|llama-server)\b/i.test(base);
-    const isOllama = /\bollama\b/i.test(base);
-
-    if (isLlamaCpp) {
-      const parts = [base];
-      if (!base.includes('-c ') && !base.includes('--ctx-size')) {
-        parts.push(`-c ${contextK * 1024}`);
-      }
-      if (kvQuantQ8 && !base.includes('-ctk')) {
-        parts.push('-ctk q8_0 -ctv q8_0');
-      }
-      return parts.join(' ');
-    }
-
-    if (isOllama) {
-      const envPrefix = kvQuantQ8 ? 'OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ' : '';
-      return `${envPrefix}${base}`;
-    }
-
-    return base;
-  }, [model, contextK, kvQuantQ8]);
+    return buildRunCommand(model, contextK, kvQuantQ8, selectedQuant);
+  }, [model, contextK, kvQuantQ8, selectedQuant]);
 
   if (!model) return null;
 
@@ -159,15 +146,32 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
             </div>
           </div>
 
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {onToggleCompare && (
+              <button
+                type="button"
+                aria-pressed={isCompared}
+                onClick={() => onToggleCompare(model.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  isCompared
+                    ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-500 dark:text-slate-950'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                }`}
+              >
+                {isCompared ? <Check className="h-3.5 w-3.5" /> : <Layers className="h-3.5 w-3.5" />}
+                <span>{isCompared ? 'In Compare' : 'Compare'}</span>
+              </button>
+            )}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Hardware Verdict & Quick Run Command */}
@@ -315,14 +319,28 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                   return (
                     <tr
                       key={q.key}
-                      className={
+                      onClick={() => onSelectQuant?.(q.key)}
+                      className={`transition-colors ${
+                        onSelectQuant ? 'cursor-pointer' : ''
+                      } ${
                         isActiveQuant
                           ? 'bg-teal-500/[0.08] dark:bg-teal-500/[0.12]'
-                          : 'bg-white dark:bg-transparent'
-                      }
+                          : 'bg-white hover:bg-slate-50/80 dark:bg-transparent dark:hover:bg-slate-800/40'
+                      }`}
                     >
                       <td className="px-3.5 py-2.5 font-mono-num font-semibold text-slate-900 dark:text-white">
-                        {q.ggufTag}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectQuant?.(q.key);
+                          }}
+                          aria-pressed={isActiveQuant}
+                          className="inline-flex items-center gap-1.5 text-left hover:text-teal-700 dark:hover:text-teal-300"
+                          title={`Select ${q.ggufTag} precision and update CLI command`}
+                        >
+                          <span>{q.ggufTag}</span>
+                        </button>
                         {isActiveQuant && (
                           <span className="ml-1.5 rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-semibold text-white dark:bg-teal-400 dark:text-slate-950">
                             Active

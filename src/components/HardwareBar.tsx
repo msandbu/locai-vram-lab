@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GpuPreset, QuantKey, QuantLevelInfo } from '../types/models';
+import { FitFilter } from './BenchmarkCharts';
 import { getEstimatedUsableVram } from '../utils/vram';
 import {
   detectLocalGpu,
@@ -35,11 +36,13 @@ interface HardwareBarProps {
   kvQuantQ8: boolean;
   onToggleKvQuant: () => void;
   fittingCount: number;
+  offloadCount?: number;
   totalCount: number;
   onResetDefaults?: () => void;
-  onlyFitsGpu?: boolean;
-  onToggleOnlyFitsGpu?: () => void;
+  fitFilter?: FitFilter;
+  onChangeFitFilter?: (f: FitFilter) => void;
   onEnsureOnlyFitsGpu?: () => void;
+  hasCustomFilters?: boolean;
 }
 
 const CONTEXT_OPTIONS = [8, 32, 64, 128];
@@ -56,11 +59,13 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
   kvQuantQ8,
   onToggleKvQuant,
   fittingCount,
+  offloadCount = 0,
   totalCount,
   onResetDefaults,
-  onlyFitsGpu = true,
-  onToggleOnlyFitsGpu,
+  fitFilter = 'runnable-only',
+  onChangeFitFilter,
   onEnsureOnlyFitsGpu,
+  hasCustomFilters = false,
 }) => {
   const [showVramInfo, setShowVramInfo] = useState(false);
   const [showQuantInfo, setShowQuantInfo] = useState(false);
@@ -71,6 +76,10 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
   const [gpuGroup, setGpuGroup] = useState<'consumer' | 'workstation'>(() =>
     selectedGpu.vramGb <= 32 ? 'consumer' : 'workstation'
   );
+
+  useEffect(() => {
+    setGpuGroup(selectedGpu.vramGb <= 32 ? 'consumer' : 'workstation');
+  }, [selectedGpu.vramGb]);
 
   const consumerGpus = gpus.filter((g) => g.vramGb <= 32);
   const workstationGpus = gpus.filter((g) => g.vramGb > 32);
@@ -94,6 +103,7 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
 
   const handleSelectCandidateVram = (vramGb: number) => {
     const preset = findClosestGpuPreset(vramGb, gpus);
+    setGpuGroup(preset.vramGb <= 32 ? 'consumer' : 'workstation');
     onSelectGpu(preset);
     onEnsureOnlyFitsGpu?.();
     setDetectedGpu((prev) =>
@@ -117,7 +127,22 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
     selectedGpu.vramGb === 24 &&
     selectedQuant === 'q4' &&
     contextK === 32 &&
-    !kvQuantQ8;
+    !kvQuantQ8 &&
+    !hasCustomFilters;
+
+  const onlyFitsGpu = fitFilter === 'runnable-only' && fittingCount > 0;
+  const withOffloadActive = fitFilter === 'with-offload';
+
+  const handleCycleFitFilter = () => {
+    if (!onChangeFitFilter) return;
+    if (fitFilter === 'runnable-only') {
+      onChangeFitFilter(offloadCount > 0 ? 'with-offload' : 'all');
+    } else if (fitFilter === 'with-offload') {
+      onChangeFitFilter('all');
+    } else {
+      onChangeFitFilter('runnable-only');
+    }
+  };
 
   const handleReset = () => {
     if (onResetDefaults) {
@@ -167,30 +192,32 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
             <span>{detectingGpu ? 'Detecting…' : 'Detect my GPU'}</span>
           </button>
 
-          {/* Interactive Runnable Filter Pill */}
+          {/* Interactive Runnable Filter Pill (synced 3-state) */}
           <button
             type="button"
-            onClick={onToggleOnlyFitsGpu}
-            aria-pressed={onlyFitsGpu}
-            title={
-              onlyFitsGpu
-                ? `Showing only models that fit ${selectedGpu.shortLabel} — click to show all ${totalCount} models`
-                : `Showing all ${totalCount} models — click to filter to ${fittingCount} models fitting ${selectedGpu.shortLabel}`
-            }
+            onClick={handleCycleFitFilter}
+            aria-pressed={onlyFitsGpu || withOffloadActive}
+            title="Click to cycle hardware fit filter: Fits GPU -> + Offload -> All Models"
             className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold transition sm:min-h-0 ${
               onlyFitsGpu
                 ? 'border-teal-700 bg-teal-700 text-white shadow-2xs dark:border-teal-500 dark:bg-teal-500 dark:text-slate-950'
+                : withOffloadActive
+                ? 'border-slate-900 bg-slate-900 text-white shadow-2xs dark:border-white dark:bg-white dark:text-slate-950'
                 : 'border-teal-700/30 bg-teal-700/10 text-teal-800 hover:bg-teal-700/15 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-300'
             }`}
           >
             <span
               className={`flex h-2 w-2 rounded-full ${
-                onlyFitsGpu ? 'bg-white dark:bg-slate-950' : 'bg-teal-600 dark:bg-teal-400'
+                onlyFitsGpu || withOffloadActive
+                  ? 'bg-white dark:bg-slate-950'
+                  : 'bg-teal-600 dark:bg-teal-400'
               }`}
             />
             <span className="font-mono-num">
               {onlyFitsGpu
                 ? `Fits ${selectedGpu.shortLabel} (${fittingCount})`
+                : withOffloadActive
+                ? `+ Offload (${fittingCount + offloadCount})`
                 : `${fittingCount}/${totalCount} fit ${selectedGpu.shortLabel} (${fitRatio}%)`}
             </span>
           </button>
@@ -260,12 +287,12 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
                     {detectedGpu.gpuName}
                   </span>
                   {detectedGpu.detectedVramGb && (
-                    <span className="rounded-md bg-teal-600/15 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-teal-800 dark:bg-teal-400/15 dark:text-teal-300">
+                    <span className="rounded-md bg-teal-600/15 px-1.5 py-0.5 font-mono-num text-[11px] font-bold text-teal-800 dark:bg-teal-400/15 dark:text-teal-300">
                       {detectedGpu.detectedVramGb} GB{' '}
                       {detectedGpu.status === 'unified' ? 'Unified' : 'VRAM'}
                     </span>
                   )}
-                  <span className="rounded-md border border-slate-200/80 bg-white/70 px-1.5 py-0.5 font-mono-num text-[10px] text-slate-500 dark:border-slate-700/80 dark:bg-slate-900/60 dark:text-slate-400">
+                  <span className="rounded-md border border-slate-200/80 bg-white/70 px-1.5 py-0.5 font-mono-num text-[11px] text-slate-600 dark:border-slate-700/80 dark:bg-slate-900/60 dark:text-slate-400">
                     via {detectedGpu.method}
                   </span>
                 </div>
@@ -276,7 +303,7 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
 
                 {detectedGpu.candidateVramOptions.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <span className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                    <span className="text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
                       Confirm memory:
                     </span>
                     {detectedGpu.candidateVramOptions.map((gb) => {
@@ -354,7 +381,32 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
         </div>
       </div>
 
-      {/* Main Controls Grid (collapsible on <640px so charts appear immediately on mobile) */}
+      {/* Always-visible compact GPU VRAM quick-picker on mobile (<640px) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-100 bg-white px-4 py-2 sm:hidden no-scrollbar dark:border-slate-800/60 dark:bg-[#11151f]">
+        <span className="shrink-0 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+          VRAM:
+        </span>
+        {gpus.map((gpu) => {
+          const active = gpu.id === selectedGpu.id;
+          return (
+            <button
+              key={gpu.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelectGpu(gpu)}
+              className={`shrink-0 min-h-8 rounded-lg px-2.5 py-1 font-mono-num text-xs font-semibold transition ${
+                active
+                  ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              {gpu.shortLabel}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Controls Grid (collapsible on <640px; GPU strip above stays always visible) */}
       <div
         className={`${
           mobileExpanded ? 'grid' : 'hidden sm:grid'
@@ -481,13 +533,24 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
                     aria-pressed={active}
                     onClick={() => onSelectQuant(q.key)}
                     title={`${q.label} (~${q.bitsPerWeight} bpw, ~${q.codingRetentionPct}% code quality)`}
-                    className={`min-h-9 rounded-lg py-1.5 font-mono-num text-xs font-bold uppercase transition-all duration-150 sm:min-h-0 ${
+                    className={`relative min-h-9 rounded-lg py-1.5 font-mono-num text-xs font-bold uppercase transition-all duration-150 sm:min-h-0 ${
                       active
                         ? 'border border-slate-950 bg-slate-950 text-white shadow-xs dark:border-white dark:bg-white dark:text-slate-950'
                         : 'border border-slate-200/90 bg-slate-50/70 text-slate-800 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:bg-slate-800'
                     }`}
                   >
-                    {q.key}
+                    <span>{q.key}</span>
+                    {q.key === 'q4' && (
+                      <span
+                        className={`block text-[11px] leading-none font-normal lowercase ${
+                          active
+                            ? 'text-teal-300 dark:text-teal-700'
+                            : 'text-teal-700 dark:text-teal-400'
+                        }`}
+                      >
+                        rec
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -571,6 +634,27 @@ export const HardwareBar: React.FC<HardwareBarProps> = ({
           <p className="mt-1.5 truncate text-xs text-slate-600 dark:text-slate-400">
             {kvQuantQ8 ? 'Q8_0 KV (-46% context VRAM)' : 'FP16 KV Cache (standard)'}
           </p>
+        </div>
+
+        {/* Mobile Reset Button inside Tune Drawer */}
+        <div className="flex items-center justify-end border-t border-slate-100 pt-2.5 sm:hidden dark:border-slate-800/60">
+          <button
+            type="button"
+            onClick={() => {
+              setDetectedGpu(null);
+              setGpuGroup('consumer');
+              handleReset();
+            }}
+            disabled={isDefaultConfig && !detectedGpu}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+              isDefaultConfig && !detectedGpu
+                ? 'cursor-not-allowed border-slate-200 text-slate-400 opacity-60 dark:border-slate-800'
+                : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            }`}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reset Rig &amp; Filters</span>
+          </button>
         </div>
       </div>
     </div>

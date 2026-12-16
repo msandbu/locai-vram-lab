@@ -6,6 +6,7 @@ import {
   INTELLIGENCE_SCORE_SCALE,
 } from '../types/models';
 import { VramEstimate, formatParamsB } from '../utils/vram';
+import { buildRunCommand } from '../utils/cli';
 import { CompatibilityBadge } from './CompatibilityBadge';
 import { X, Layers, Code2, Brain, ArrowRight, Check, Copy, Sparkles } from 'lucide-react';
 
@@ -101,7 +102,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
   if (!isOpen || models.length === 0) return null;
 
   const handleCopyCommand = async (model: LocalAIModel) => {
-    const cmd = model.runCommand || `ollama run ${model.id.toLowerCase()}`;
+    const cmd = buildRunCommand(model, contextK, kvQuantQ8, selectedQuant);
     try {
       await navigator.clipboard.writeText(cmd);
       setCopyErrorId(null);

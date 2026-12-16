@@ -65,7 +65,7 @@ export const CompatibilityBadge: React.FC<CompatibilityBadgeProps> = ({
 
   const sizeClasses =
     size === 'xs'
-      ? 'text-[10px] px-1.5 py-0.5 gap-1'
+      ? 'text-[11px] px-1.5 py-0.5 gap-1'
       : size === 'md'
       ? 'text-xs px-2.5 py-1 gap-1.5 font-medium'
       : 'text-[11px] px-2 py-0.5 gap-1 font-medium';

@@ -172,8 +172,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Jump to model search (/)"
           >
             <Search className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
-            <span className="hidden xl:inline">Search...</span>
-            <kbd className="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-slate-600 xl:inline-block dark:bg-slate-800 dark:text-slate-300">
+            <span className="hidden lg:inline">Search...</span>
+            <kbd className="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-slate-600 lg:inline-block dark:bg-slate-800 dark:text-slate-300">
               /
             </kbd>
           </button>
@@ -182,7 +182,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={onOpenFeedback}
             aria-label="Suggest a missing model"
-            className="whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl bg-teal-700 px-3 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+            className="whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl border border-teal-700/35 bg-teal-700/10 px-3 text-xs font-semibold text-teal-800 shadow-2xs transition hover:border-teal-700/60 hover:bg-teal-700/15 dark:border-teal-400/35 dark:bg-teal-400/10 dark:text-teal-300 dark:hover:bg-teal-400/20"
             title="Suggest a new model to add to the benchmark"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
@@ -234,12 +234,22 @@ export const Navbar: React.FC<NavbarProps> = ({
         {currentPage === 'workbench' && (
           <>
             <a
+              href="#visualizer"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('workbench', 'visualizer');
+              }}
+              className="shrink-0 rounded-lg px-2.5 py-1 text-slate-700 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <span>GPU Map</span>
+            </a>
+            <a
               href="#models"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('workbench', 'models');
               }}
-              className="shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-slate-600 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-slate-700 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <span>Matrix ({modelCount})</span>
             </a>
@@ -249,7 +259,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 e.preventDefault();
                 onNavigate('workbench', 'bandwidth');
               }}
-              className="shrink-0 rounded-lg px-2.5 py-1 text-slate-600 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="shrink-0 rounded-lg px-2.5 py-1 text-slate-700 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <span>Bandwidth</span>
             </a>
@@ -266,7 +276,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }`}
         >
           <Server className="h-3.5 w-3.5" />
-          <span>Host LLMs</span>
+          <span>Host Locally</span>
         </button>
         <button
           type="button"
