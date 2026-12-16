@@ -62,6 +62,37 @@
     "bestFor": "Developers, CLI users, and background services needing a stable local OpenAI API."
   },
   {
+    "id": "strata",
+    "name": "Strata",
+    "tagline": "One-click local AI desktop app and inference engine built to run large MoE models across NVIDIA, AMD, Intel, and Apple hardware.",
+    "category": "desktop-gui",
+    "supportedOS": ["Windows", "Linux", "macOS"],
+    "hardwareAcceleration": "NVIDIA CUDA (RTX 20–50 & DGX Spark), AMD ROCm/HIP (Radeon & Strix Halo), Intel Arc (Linux), Apple Silicon Metal",
+    "modelFormats": ["GGUF", "Strata Packs", "NVFP4"],
+    "openAiApiCompatible": true,
+    "difficulty": "Beginner",
+    "license": "MIT",
+    "website": "https://github.com/Niko1221/Strata",
+    "github": "https://github.com/Niko1221/Strata",
+    "installCommands": {
+      "windows": "irm -TimeoutSec 120 https://github.com/Niko1221/Strata/releases/latest/download/install.ps1 | iex  # or download .exe installer",
+      "macos": "curl -fsSL https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o install.sh && sh install.sh  # or download .dmg",
+      "linux": "curl -fsSL https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o install.sh && sh install.sh  # or download AppImage"
+    },
+    "quickStart": "strata launch  # or open the Strata desktop app, pick a model, and run 'strata connect' for Claude Code / Codex CLI",
+    "pros": [
+      "One-click desktop installers (.exe, .dmg, AppImage) plus a live terminal monitor (`strata launch`)",
+      "Multi-tier offloading across GPU VRAM, system RAM, CPU, and NVMe runs large MoE models on 6–24 GB GPUs",
+      "Broad hardware support: NVIDIA RTX & DGX Spark, AMD Radeon & Strix Halo, Intel Arc, and Apple Silicon",
+      "Exposes both OpenAI- and Anthropic-compatible local APIs with `strata connect` for Claude Code, Codex CLI, and OpenCode"
+    ],
+    "cons": [
+      "Focused primarily on a curated set of flagship MoE models (Qwen4, Qwen3.8, Hy4-Flash, Inkling 2 Mini) rather than every arbitrary checkpoint",
+      "Rapidly evolving release (0.2.x) with some paths like Intel Arc (Linux-only) and RX 6000 still maturing"
+    ],
+    "bestFor": "Developers and local AI users wanting to run large MoE models on consumer NVIDIA, AMD, Intel, or Apple hardware with one-click install and Claude Code / OpenAI API support."
+  },
+  {
     "id": "lm-studio",
     "name": "LM Studio",
     "tagline": "All-in-one desktop GUI with built-in Hugging Face model search and local OpenAI server.",
