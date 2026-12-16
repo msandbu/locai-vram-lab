@@ -22,7 +22,6 @@ import {
   Sparkles,
   Check,
   X,
-  Zap,
 } from 'lucide-react';
 
 interface ModelLeaderboardProps {
@@ -43,7 +42,7 @@ interface ModelLeaderboardProps {
   onChangeTierFilter?: (tier: 'all' | SizeTier) => void;
 }
 
-type SortField = 'coding' | 'intelligence' | 'vram' | 'params' | 'context' | 'speed';
+type SortField = 'coding' | 'intelligence' | 'vram' | 'params' | 'context';
 type SortDir = 'asc' | 'desc';
 
 export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
@@ -150,9 +149,6 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
             break;
           case 'context':
             cmp = a.model.contextWindowK - b.model.contextWindowK;
-            break;
-          case 'speed':
-            cmp = (a.vram.estTokensPerSec ?? -1) - (b.vram.estTokensPerSec ?? -1);
             break;
         }
         return sortDir === 'desc' ? -cmp : cmp;
@@ -374,7 +370,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
       {/* Mobile horizontal scroll affordance */}
       <div className="flex items-center justify-between text-[11px] text-slate-600 md:hidden dark:text-slate-400">
         <span>Tap any model name for full specs &amp; CLI</span>
-        <span className="font-mono-num">Scroll → for VRAM &amp; Speed</span>
+        <span className="font-mono-num">Scroll → for VRAM &amp; Context</span>
       </div>
 
       {/* Clean Modern Data Table */}
@@ -421,16 +417,6 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                     VRAM Footprint <SortIcon field="vram" />
                   </button>
                 </th>
-                <th className="min-w-[100px] px-3 py-3" aria-sort={getAriaSort('speed')}>
-                  <button
-                    type="button"
-                    onClick={() => handleSort('speed')}
-                    className="inline-flex items-center gap-1 uppercase hover:text-slate-950 dark:hover:text-white"
-                    title="Sort by estimated decode speed (tokens/sec)"
-                  >
-                    Est. Speed <SortIcon field="speed" />
-                  </button>
-                </th>
                 <th className="min-w-[130px] px-3 py-3" aria-sort={getAriaSort('context')}>
                   <button
                     type="button"
@@ -446,7 +432,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {filteredAndSorted.length === 0 ? (
                 <tr>
-                  <td colSpan={onToggleCompare ? 9 : 8} className="px-6 py-14 text-center text-sm text-slate-600 dark:text-slate-400">
+                  <td colSpan={onToggleCompare ? 8 : 7} className="px-6 py-14 text-center text-sm text-slate-600 dark:text-slate-400">
                     <div>
                       No models match your active search or hardware filters.
                     </div>
@@ -690,20 +676,6 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                             </span>
                           )}
                         </div>
-                      </td>
-
-                      {/* 5b. Dedicated Est. Speed column (F11) */}
-                      <td className="px-3 py-3.5">
-                        {vram.estTokensPerSec ? (
-                          <span className="inline-flex items-center gap-1 font-mono-num text-xs font-semibold text-slate-800 dark:text-slate-200">
-                            <Zap className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                            ~{vram.estTokensPerSec} t/s
-                          </span>
-                        ) : (
-                          <span className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400">
-                            —
-                          </span>
-                        )}
                       </td>
 
                       {/* 6. Context & Quant Tag */}
