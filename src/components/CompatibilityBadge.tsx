@@ -32,7 +32,7 @@ export const CompatibilityBadge: React.FC<CompatibilityBadgeProps> = ({
     case 'comfortable':
       displayLabel = displayLabel || 'Comfortable Fit';
       colorClasses =
-        'border-teal-500/30 bg-teal-500/10 text-teal-800 dark:border-teal-400/30 dark:bg-teal-500/15 dark:text-teal-300';
+        'border-blue-500/30 bg-blue-500/10 text-blue-800 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-300';
       IconComponent = ShieldCheck;
       defaultTooltip = 'Fits inside GPU memory with healthy headroom (>10%). Zero risk of CUDA OOM.';
       break;

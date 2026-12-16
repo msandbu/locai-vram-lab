@@ -397,7 +397,7 @@ export const App: React.FC = () => {
   }, [selectedCompareIds, selectedQuant, contextK, kvQuantQ8, selectedGpu]);
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 transition-colors dark:bg-[#090b10] dark:text-slate-100">
+    <div className="min-h-screen bg-[#f5f8fc] text-slate-900 transition-colors dark:bg-[#090b10] dark:text-slate-100">
       <Navbar
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
@@ -493,7 +493,7 @@ export const App: React.FC = () => {
           className="fixed right-3 bottom-4 left-3 z-40 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-700/80 bg-[#0d111a]/95 px-3.5 py-2.5 text-white shadow-2xl backdrop-blur-md animate-fade-in sm:right-auto sm:left-1/2 sm:w-auto sm:max-w-[94vw] sm:-translate-x-1/2 sm:flex-nowrap sm:px-4"
         >
           <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 shrink-0 text-teal-400" />
+            <Layers className="h-4 w-4 shrink-0 text-blue-400" />
             <span className="whitespace-nowrap text-xs font-semibold">
               Comparing ({selectedCompareIds.length}/4)
             </span>
@@ -545,7 +545,7 @@ export const App: React.FC = () => {
               type="button"
               disabled={selectedCompareIds.length < 2}
               onClick={() => setCompareModalOpen(true)}
-              className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-teal-400 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-teal-300 disabled:cursor-not-allowed disabled:opacity-60"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span>
                 {selectedCompareIds.length < 2
@@ -585,21 +585,21 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateTo('workbench')}
-              className="hover:text-teal-700 dark:hover:text-teal-400"
+              className="hover:text-blue-700 dark:hover:text-blue-400"
             >
               GPU Workbench
             </button>
             <button
               type="button"
               onClick={() => navigateTo('hosting')}
-              className="hover:text-teal-700 dark:hover:text-teal-400"
+              className="hover:text-blue-700 dark:hover:text-blue-400"
             >
               Host Locally
             </button>
             <button
               type="button"
               onClick={() => navigateTo('guide')}
-              className="hover:text-teal-600 dark:hover:text-teal-400"
+              className="hover:text-blue-600 dark:hover:text-blue-400"
             >
               Quantization Guide &amp; FAQ
             </button>
@@ -607,14 +607,14 @@ export const App: React.FC = () => {
               href="https://github.com/msandbu/locai-vram-lab"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-teal-600 dark:hover:text-teal-400 font-semibold"
+              className="hover:text-blue-600 dark:hover:text-blue-400 font-semibold"
             >
               GitHub Repo
             </a>
             <button
               type="button"
               onClick={() => openFeedbackModal('')}
-              className="font-semibold text-teal-700 hover:underline dark:text-teal-400"
+              className="font-semibold text-blue-700 hover:underline dark:text-blue-400"
             >
               Suggest Missing Model
             </button>
@@ -622,7 +622,7 @@ export const App: React.FC = () => {
               href="https://docs.unsloth.ai/"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-teal-600 dark:hover:text-teal-400"
+              className="hover:text-blue-600 dark:hover:text-blue-400"
             >
               Unsloth Docs
             </a>
@@ -630,7 +630,7 @@ export const App: React.FC = () => {
               href="https://huggingface.co/unsloth"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-teal-600 dark:hover:text-teal-400"
+              className="hover:text-blue-600 dark:hover:text-blue-400"
             >
               Hugging Face GGUF
             </a>
@@ -638,7 +638,7 @@ export const App: React.FC = () => {
               href="https://artificialanalysis.ai/models/open-source"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-teal-600 dark:hover:text-teal-400"
+              className="hover:text-blue-600 dark:hover:text-blue-400"
             >
               Artificial Analysis
             </a>

@@ -86,7 +86,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
             <button
               type="button"
               onClick={onBackToWorkbench}
-              className="group inline-flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur-sm transition hover:border-teal-500/50 hover:text-teal-600 dark:border-slate-800/80 dark:bg-[#11151f]/80 dark:text-slate-300 dark:hover:text-teal-400"
+              className="group inline-flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs backdrop-blur-sm transition hover:border-blue-500/50 hover:text-blue-600 dark:border-slate-800/80 dark:bg-[#11151f]/80 dark:text-slate-300 dark:hover:text-blue-400"
             >
               <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
               <span>Back to GPU Workbench</span>
@@ -191,7 +191,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search local hosting tools and formats"
               placeholder="Search tools, formats (GGUF, AWQ, EXL2)..."
-              className="h-8.5 w-full rounded-lg border border-slate-200/80 bg-slate-50/50 pr-8 pl-8.5 text-xs text-slate-900 placeholder:text-slate-500 transition-colors focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-white dark:placeholder:text-slate-400"
+              className="h-8.5 w-full rounded-lg border border-slate-200/80 bg-slate-50/50 pr-8 pl-8.5 text-xs text-slate-900 placeholder:text-slate-500 transition-colors focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-white dark:placeholder:text-slate-400"
             />
             {searchQuery && (
               <button
@@ -217,7 +217,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
                     active
-                      ? 'border border-teal-500/30 bg-teal-500/10 font-semibold text-teal-800 dark:text-teal-300'
+                      ? 'border border-blue-500/30 bg-blue-500/10 font-semibold text-blue-800 dark:text-blue-300'
                       : 'border border-slate-200/80 bg-white/70 text-slate-600 hover:border-slate-300 dark:border-slate-800/80 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700'
                   }`}
                 >
@@ -249,7 +249,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-blue-700 dark:bg-blue-600 dark:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset All Filters</span>
@@ -331,11 +331,11 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                         {os}
                       </span>
                     ))}
-                    <span className="rounded-md border border-teal-500/25 bg-teal-500/10 px-2 py-0.5 font-mono-num text-[10px] font-medium text-teal-800 dark:text-teal-300">
+                    <span className="rounded-md border border-blue-500/25 bg-blue-500/10 px-2 py-0.5 font-mono-num text-[10px] font-medium text-blue-800 dark:text-blue-300">
                       {tool.hardwareAcceleration}
                     </span>
                     {tool.openAiApiCompatible && (
-                      <span className="rounded-md border border-cyan-500/25 bg-cyan-500/10 px-2 py-0.5 font-mono-num text-[10px] font-medium text-cyan-800 dark:text-cyan-300">
+                      <span className="rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 font-mono-num text-[10px] font-medium text-sky-800 dark:text-sky-300">
                         OpenAI API Compatible
                       </span>
                     )}
@@ -373,7 +373,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                       <button
                         type="button"
                         onClick={() => copyToClipboard(tool.quickStart, `${tool.id}-quick`)}
-                        className="inline-flex items-center gap-1 text-teal-600 hover:text-teal-700 dark:text-teal-400"
+                        className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 dark:text-blue-400"
                       >
                         {copiedId === `${tool.id}-quick` ? (
                           <>
@@ -388,7 +388,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                         )}
                       </button>
                     </div>
-                    <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-200/80 bg-slate-950 p-2.5 font-mono-num text-[11px] text-teal-300 locai-scrollbar">
+                    <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-200/80 bg-slate-950 p-2.5 font-mono-num text-[11px] text-blue-300 locai-scrollbar">
                       <code>{tool.quickStart}</code>
                     </pre>
                   </div>
@@ -399,7 +399,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                       type="button"
                       aria-expanded={isExpanded}
                       onClick={() => setExpandedId(isExpanded ? null : tool.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400 dark:hover:text-teal-300"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                     >
                       <span>{isExpanded ? 'Hide Details & Install Guide' : 'Show OS Install Guide & Trade-Offs'}</span>
                       {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -422,7 +422,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => copyToClipboard(tool.installCommands.macos!, `${tool.id}-mac`)}
-                                  className="text-teal-600 hover:underline dark:text-teal-400"
+                                  className="text-blue-600 hover:underline dark:text-blue-400"
                                 >
                                   {copiedId === `${tool.id}-mac` ? 'Copied' : 'Copy'}
                                 </button>
@@ -440,7 +440,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => copyToClipboard(tool.installCommands.windows!, `${tool.id}-win`)}
-                                  className="text-teal-600 hover:underline dark:text-teal-400"
+                                  className="text-blue-600 hover:underline dark:text-blue-400"
                                 >
                                   {copiedId === `${tool.id}-win` ? 'Copied' : 'Copy'}
                                 </button>
@@ -458,7 +458,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => copyToClipboard(tool.installCommands.linux!, `${tool.id}-nix`)}
-                                  className="text-teal-600 hover:underline dark:text-teal-400"
+                                  className="text-blue-600 hover:underline dark:text-blue-400"
                                 >
                                   {copiedId === `${tool.id}-nix` ? 'Copied' : 'Copy'}
                                 </button>
@@ -575,7 +575,7 @@ export const HostingToolsPage: React.FC<HostingToolsPageProps> = ({
                         href={t.website}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-teal-600 hover:text-teal-700 dark:text-teal-400"
+                        className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
                       >
                         Visit <ExternalLink className="h-3 w-3" />
                       </a>

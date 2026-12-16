@@ -69,8 +69,8 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
                 onClick={() => setCategoryFilter(cat)}
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   categoryFilter === cat
-                    ? 'bg-teal-600 text-white dark:bg-teal-500 dark:text-slate-950'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-teal-500/40 dark:border-slate-800 dark:bg-[#11151f] dark:text-slate-300'
+                    ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-500/40 dark:border-slate-800 dark:bg-[#11151f] dark:text-slate-300'
                 }`}
               >
                 {cat}
@@ -91,7 +91,7 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
                   className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-slate-50/80 dark:hover:bg-slate-900/40"
                 >
                   <div className="flex items-start gap-3">
-                    <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
+                    <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
                     <div>
                       <span className="font-display text-sm font-bold text-slate-950 dark:text-white">
                         {item.question}
@@ -115,7 +115,7 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
                           j % 2 === 1 ? (
                             <code
                               key={j}
-                              className="rounded bg-teal-500/10 px-1 py-0.5 font-mono-num text-[11px] font-semibold text-teal-800 dark:text-teal-300"
+                              className="rounded bg-blue-500/10 px-1 py-0.5 font-mono-num text-[11px] font-semibold text-blue-800 dark:text-blue-300"
                             >
                               {sub}
                             </code>
@@ -144,7 +144,7 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+            <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white">
               Benchmark &amp; Hardware Data Sources
             </h3>
@@ -156,16 +156,16 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
                 href={src.url}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 transition hover:border-teal-500/50 hover:shadow-xs dark:border-slate-800 dark:bg-[#121620]"
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 transition hover:border-blue-500/50 hover:shadow-xs dark:border-slate-800 dark:bg-[#121620]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-800 dark:text-cyan-300">
+                    <span className="rounded-md bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-300">
                       {src.tag}
                     </span>
-                    <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-teal-600 dark:group-hover:text-teal-400" />
+                    <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-blue-600 dark:group-hover:text-blue-400" />
                   </div>
-                  <h4 className="mt-2 font-display text-sm font-bold text-slate-950 group-hover:text-teal-600 dark:text-white dark:group-hover:text-teal-400">
+                  <h4 className="mt-2 font-display text-sm font-bold text-slate-950 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
                     {src.name}
                   </h4>
                   <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
@@ -181,7 +181,7 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 lg:col-span-4 dark:border-slate-800 dark:bg-[#121620]">
           <div>
             <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-950 dark:text-white">
-              <Database className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+              <Database className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               100% Static &amp; Manually Curated
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
@@ -189,14 +189,14 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
             </p>
             <div className="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-400">
               <div className="flex items-start gap-2">
-                <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+                <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
                 <span>
                   <strong className="font-mono-num text-slate-900 dark:text-white">src/data/models.json</strong>{' '}
                   — Model catalog, Coding &amp; Intelligence scores, and GGUF sizes.
                 </span>
               </div>
               <div className="flex items-start gap-2">
-                <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-400" />
+                <FileJson className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
                 <span>
                   <strong className="font-mono-num text-slate-900 dark:text-white">src/data/gpus.json</strong>{' '}
                   — Hardware VRAM tiers &amp; rig presets.
@@ -215,7 +215,7 @@ export const FaqAndSources: React.FC<FaqAndSourcesProps> = ({ faqs }) => {
           <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3 font-mono-num text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
             <div className="text-[10px] text-slate-400">// Smart fallback math:</div>
             <div>totalParamsB + activeParamsB</div>
-            <div className="text-teal-600 dark:text-teal-400">→ Auto-estimates Q2..BF16 + KV</div>
+            <div className="text-blue-600 dark:text-blue-400">→ Auto-estimates Q2..BF16 + KV</div>
           </div>
         </div>
       </div>

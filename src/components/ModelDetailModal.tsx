@@ -154,7 +154,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                 onClick={() => onToggleCompare(model.id)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                   isCompared
-                    ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-500 dark:text-slate-950'
+                    ? 'border-blue-700 bg-blue-700 text-white dark:border-blue-400 dark:bg-blue-600 dark:text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
@@ -177,8 +177,8 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
         {/* Hardware Verdict & Quick Run Command */}
         <div className="mt-4 space-y-3">
           {model.notes && (
-            <div className="rounded-xl border border-teal-500/25 bg-teal-500/[0.06] p-3.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-              <strong className="text-teal-900 dark:text-teal-300">Local Hardware Verdict: </strong>
+            <div className="rounded-xl border border-blue-500/25 bg-blue-500/[0.06] p-3.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+              <strong className="text-blue-900 dark:text-blue-300">Local Hardware Verdict: </strong>
               {model.notes}
             </div>
           )}
@@ -197,7 +197,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
               )}
             </div>
             <div className="flex items-center justify-between gap-3">
-              <code className="overflow-x-auto whitespace-nowrap font-mono-num text-xs text-teal-300 locai-scrollbar">
+              <code className="overflow-x-auto whitespace-nowrap font-mono-num text-xs text-blue-300 locai-scrollbar">
                 {dynamicRunCommand}
               </code>
               <button
@@ -206,7 +206,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                 className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-slate-200 transition hover:bg-slate-700 hover:text-white"
               >
                 {copyState === 'copied' ? (
-                  <Check className="h-3 w-3 text-teal-400" />
+                  <Check className="h-3 w-3 text-blue-400" />
                 ) : (
                   <Copy className="h-3 w-3 text-slate-400" />
                 )}
@@ -223,7 +223,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
               <span className="text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
                 Overall Coding Score
               </span>
-              <span className="font-mono-num text-2xl font-bold text-teal-800 dark:text-cyan-300">
+              <span className="font-mono-num text-2xl font-bold text-blue-800 dark:text-sky-300">
                 {model.codingScore}
                 <span className="text-xs font-normal text-slate-500 dark:text-slate-400"> / 100</span>
               </span>
@@ -263,7 +263,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
               <span className="text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
                 Intelligence Score
               </span>
-              <span className="font-mono-num text-2xl font-bold text-teal-700 dark:text-teal-400">
+              <span className="font-mono-num text-2xl font-bold text-blue-700 dark:text-blue-400">
                 {model.intelligenceScore}
                 <abbr
                   title={`Artificial Analysis Intelligence Index v5 (Frontier ceiling: ${INTELLIGENCE_SCORE_SCALE})`}
@@ -292,7 +292,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
         <div className="mt-6">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <h4 className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-slate-900 uppercase dark:text-white">
-              <Cpu className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+              <Cpu className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
               VRAM Footprint by Quantization ({contextK}K Context · {kvQuantQ8 ? 'Q8 KV' : 'FP16 KV'})
             </h4>
             <span className="text-[11px] font-mono-num text-slate-600 dark:text-slate-400">
@@ -324,7 +324,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                         onSelectQuant ? 'cursor-pointer' : ''
                       } ${
                         isActiveQuant
-                          ? 'bg-teal-500/[0.08] dark:bg-teal-500/[0.12]'
+                          ? 'bg-blue-500/[0.08] dark:bg-blue-500/[0.12]'
                           : 'bg-white hover:bg-slate-50/80 dark:bg-transparent dark:hover:bg-slate-800/40'
                       }`}
                     >
@@ -336,18 +336,18 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                             onSelectQuant?.(q.key);
                           }}
                           aria-pressed={isActiveQuant}
-                          className="inline-flex items-center gap-1.5 text-left hover:text-teal-700 dark:hover:text-teal-300"
+                          className="inline-flex items-center gap-1.5 text-left hover:text-blue-700 dark:hover:text-blue-300"
                           title={`Select ${q.ggufTag} precision and update CLI command`}
                         >
                           <span>{q.ggufTag}</span>
                         </button>
                         {isActiveQuant && (
-                          <span className="ml-1.5 rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-semibold text-white dark:bg-teal-400 dark:text-slate-950">
+                          <span className="ml-1.5 rounded bg-blue-700 px-1.5 py-0.5 text-[11px] font-semibold text-white dark:bg-blue-500 dark:text-white">
                             Active
                           </span>
                         )}
                         {q.key === 'q4' && !isActiveQuant && (
-                          <span className="ml-1.5 rounded bg-teal-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                          <span className="ml-1.5 rounded bg-blue-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800 dark:text-blue-300">
                             Sweet Spot
                           </span>
                         )}
@@ -362,7 +362,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                         <span
                           className={
                             est.headroomGb >= 0
-                              ? 'font-medium text-teal-700 dark:text-teal-400'
+                              ? 'font-medium text-blue-700 dark:text-blue-400'
                               : 'font-medium text-rose-700 dark:text-rose-400'
                           }
                         >
@@ -398,7 +398,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                   href={model.sources.unsloth}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1 font-semibold text-slate-700 transition hover:border-teal-500/50 hover:text-teal-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-teal-300"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1 font-semibold text-slate-700 transition hover:border-blue-500/50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-300"
                 >
                   Unsloth <ExternalLink className="h-3 w-3" />
                 </a>
@@ -408,7 +408,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                   href={model.sources.huggingFace}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1 font-semibold text-slate-700 transition hover:border-teal-500/50 hover:text-teal-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-teal-300"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1 font-semibold text-slate-700 transition hover:border-blue-500/50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-300"
                 >
                   Hugging Face <ExternalLink className="h-3 w-3" />
                 </a>
@@ -418,7 +418,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                   href={model.sources.artificialAnalysis}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1 font-semibold text-slate-700 transition hover:border-teal-500/50 hover:text-teal-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-teal-300"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1 font-semibold text-slate-700 transition hover:border-blue-500/50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-300"
                 >
                   Benchmark Ref <ExternalLink className="h-3 w-3" />
                 </a>

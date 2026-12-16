@@ -87,7 +87,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
       id: slugifyModelId(cleanName),
       name: cleanName,
       creator: cleanCreator,
-      creatorColor: '#0d9488',
+      creatorColor: '#2563eb',
       releaseDate: releaseMonth,
       license: cleanLicense,
       licensePermissive: isPermissive,
@@ -211,7 +211,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-800">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 text-white shadow-xs">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-sky-600 text-white shadow-xs">
               <MessageSquarePlus className="h-5 w-5" />
             </div>
             <div>
@@ -223,7 +223,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               </h3>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Generates a pre-filled GitHub Issue and a ready-to-paste{' '}
-                <code className="font-mono-num text-teal-700 dark:text-teal-300">models.json</code>{' '}
+                <code className="font-mono-num text-blue-700 dark:text-blue-300">models.json</code>{' '}
                 entry.
               </p>
             </div>
@@ -285,7 +285,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
                 placeholder="e.g. DeepSeek-Coder-V3 32B"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
               />
             </div>
 
@@ -299,7 +299,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 value={creator}
                 onChange={(e) => setCreator(e.target.value)}
                 placeholder="e.g. Moonshot AI, Alibaba, Mistral"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
               />
             </div>
           </div>
@@ -315,7 +315,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               value={repoOrHfUrl}
               onChange={(e) => setRepoOrHfUrl(e.target.value)}
               placeholder="https://github.com/... or https://huggingface.co/unsloth/..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
             />
           </div>
 
@@ -330,7 +330,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   id="fb-arch"
                   value={architecture}
                   onChange={(e) => setArchitecture(e.target.value as ArchitectureType)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-teal-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
                 >
                   <option value="Dense">Dense</option>
                   <option value="MoE">MoE (Sparse)</option>
@@ -348,7 +348,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   min="0.1"
                   value={totalParamsB}
                   onChange={(e) => setTotalParamsB(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 outline-none focus:border-teal-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
                 />
               </div>
 
@@ -364,7 +364,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   disabled={architecture === 'Dense'}
                   value={architecture === 'Dense' ? totalParamsB : activeParamsB}
                   onChange={(e) => setActiveParamsB(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 outline-none focus:border-teal-500 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 outline-none focus:border-blue-500 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
                 />
               </div>
 
@@ -379,7 +379,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                   min="2"
                   value={contextWindowK}
                   onChange={(e) => setContextWindowK(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 outline-none focus:border-teal-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
                 />
               </div>
             </div>
@@ -400,7 +400,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 value={codingScore}
                 onChange={(e) => setCodingScore(e.target.value)}
                 placeholder="Optional (0–100)"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
               />
             </div>
 
@@ -417,7 +417,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 value={intelligenceScore}
                 onChange={(e) => setIntelligenceScore(e.target.value)}
                 placeholder="Optional"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
               />
             </div>
 
@@ -433,7 +433,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 value={q4WeightsGb}
                 onChange={(e) => setQ4WeightsGb(e.target.value)}
                 placeholder="Auto-est."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 font-mono-num text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
               />
             </div>
 
@@ -447,7 +447,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 value={license}
                 onChange={(e) => setLicense(e.target.value)}
                 placeholder="Apache 2.0 / MIT"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
               />
             </div>
           </div>
@@ -458,7 +458,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                 type="checkbox"
                 checked={reasoning}
                 onChange={(e) => setReasoning(e.target.checked)}
-                className="h-3.5 w-3.5 rounded accent-teal-600"
+                className="h-3.5 w-3.5 rounded accent-blue-600"
               />
               Supports extended reasoning / thinking chains
             </label>
@@ -475,7 +475,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Optional notes on quantization quality, VRAM observations, or benchmark citations..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-teal-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-white dark:placeholder:text-slate-400"
             />
           </div>
 
@@ -485,19 +485,19 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowJsonPreview((v) => !v)}
-                className="inline-flex items-center gap-1.5 font-mono-num text-[11px] font-semibold text-slate-700 hover:text-teal-600 dark:text-slate-300 dark:hover:text-teal-400"
+                className="inline-flex items-center gap-1.5 font-mono-num text-[11px] font-semibold text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
               >
-                <Code2 className="h-3.5 w-3.5 text-teal-500" />
+                <Code2 className="h-3.5 w-3.5 text-blue-500" />
                 {showJsonPreview ? 'Hide' : 'Show'} Auto-Generated models.json Snippet
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyJson}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono-num text-[11px] font-semibold text-slate-700 transition hover:border-teal-500/50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono-num text-[11px] font-semibold text-slate-700 transition hover:border-blue-500/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               >
                 {copiedJson ? (
-                  <Check className="h-3 w-3 text-teal-500" />
+                  <Check className="h-3 w-3 text-blue-500" />
                 ) : (
                   <Copy className="h-3 w-3" />
                 )}
@@ -528,7 +528,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-400"
               >
                 <GitPullRequest className="h-3.5 w-3.5" />
                 Open GitHub Issue

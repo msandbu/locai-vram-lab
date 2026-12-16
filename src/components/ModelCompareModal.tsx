@@ -131,7 +131,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
         <div className="flex items-center justify-between border-b border-slate-200/80 px-6 py-4 dark:border-slate-800">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-teal-500/10 text-teal-700 dark:text-teal-400">
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-500/10 text-blue-700 dark:text-blue-400">
                 <Layers className="h-3.5 w-3.5" />
               </span>
               <h2
@@ -223,7 +223,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                     <div
                       className={`mt-4 rounded-xl border bg-white p-3 dark:bg-[#0c0f16] ${
                         isLowestVram
-                          ? 'border-teal-500/40 ring-1 ring-teal-500/20'
+                          ? 'border-blue-500/40 ring-1 ring-blue-500/20'
                           : 'border-slate-200/70 dark:border-slate-800/70'
                       }`}
                     >
@@ -234,7 +234,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                         <span className="inline-flex items-center gap-1.5 font-mono-num font-bold text-slate-900 dark:text-white">
                           {vram.totalVramGb} GB
                           {isLowestVram && (
-                            <span className="rounded bg-teal-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                            <span className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800 dark:text-blue-300">
                               Lightest
                             </span>
                           )}
@@ -246,7 +246,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                         <div
                           className={`h-full transition-all duration-300 ${
                             vram.fitStatus === 'comfortable'
-                              ? 'bg-teal-600 dark:bg-teal-400'
+                              ? 'bg-blue-600 dark:bg-blue-400'
                               : vram.fitStatus === 'tight'
                               ? 'bg-amber-500'
                               : vram.fitStatus === 'offload'
@@ -280,15 +280,15 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                       <div
                         className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs ${
                           isBestCoding
-                            ? 'bg-teal-500/10 ring-1 ring-teal-500/30 dark:bg-teal-500/15'
+                            ? 'bg-blue-500/10 ring-1 ring-blue-500/30 dark:bg-blue-500/15'
                             : 'bg-white dark:bg-[#0c0f16]'
                         }`}
                       >
                         <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                          <Code2 className="h-3.5 w-3.5 text-teal-700 dark:text-cyan-400" />
+                          <Code2 className="h-3.5 w-3.5 text-blue-700 dark:text-sky-400" />
                           Coding Score
                         </span>
-                        <span className="font-mono-num font-bold text-teal-800 dark:text-cyan-300">
+                        <span className="font-mono-num font-bold text-blue-800 dark:text-sky-300">
                           {model.codingScore} / 100
                         </span>
                       </div>
@@ -296,7 +296,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                       <div
                         className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs ${
                           isBestIntel
-                            ? 'bg-teal-500/10 ring-1 ring-teal-500/30 dark:bg-teal-500/15'
+                            ? 'bg-blue-500/10 ring-1 ring-blue-500/30 dark:bg-blue-500/15'
                             : 'bg-white dark:bg-[#0c0f16]'
                         }`}
                       >
@@ -341,7 +341,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                         <span className="text-slate-500 dark:text-slate-400">Speed (Decode)</span>
                         <span
                           className={`font-mono-num font-semibold ${
-                            isBestSpeed ? 'text-teal-700 dark:text-teal-400' : ''
+                            isBestSpeed ? 'text-blue-700 dark:text-blue-400' : ''
                           }`}
                         >
                           {vram.estTokensPerSec ? `~${vram.estTokensPerSec} tok/s` : 'Not available'}
@@ -365,7 +365,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                     >
                       {copiedId === model.id ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                          <Check className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                           <span>Copied!</span>
                         </>
                       ) : copyErrorId === model.id ? (
@@ -381,7 +381,7 @@ export const ModelCompareModal: React.FC<ModelCompareModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenDetails(model)}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-700 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-700 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-blue-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-400"
                     >
                       <span>Full Specifications</span>
                       <ArrowRight className="h-3.5 w-3.5" />

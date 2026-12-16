@@ -38,7 +38,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
           <button
             type="button"
             onClick={onBackToWorkbench}
-            className="inline-flex items-center gap-2 rounded-xl border border-teal-500/30 bg-teal-500/10 px-3.5 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-500/20 dark:text-teal-300"
+            className="inline-flex items-center gap-2 rounded-xl border border-blue-500/30 bg-blue-500/10 px-3.5 py-2 text-xs font-semibold text-blue-800 transition hover:bg-blue-500/20 dark:text-blue-300"
           >
             <span>
               Simulating <strong className="font-mono-num">{activeLevel.ggufTag}</strong> in Workbench
@@ -62,8 +62,8 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
               onClick={() => onSelectQuant(lvl.key)}
               className={`group flex flex-col justify-between rounded-2xl border p-5 text-left transition ${
                 isSelected
-                  ? 'border-teal-500 bg-teal-500/[0.05] ring-2 ring-teal-500/20 dark:border-teal-400 dark:bg-teal-500/[0.08]'
-                  : 'border-slate-200/90 bg-white hover:border-teal-500/40 dark:border-slate-800 dark:bg-[#11151f]'
+                  ? 'border-blue-500 bg-blue-500/[0.05] ring-2 ring-blue-500/20 dark:border-blue-400 dark:bg-blue-500/[0.08]'
+                  : 'border-slate-200/90 bg-white hover:border-blue-500/40 dark:border-slate-800 dark:bg-[#11151f]'
               }`}
             >
               <div>
@@ -71,14 +71,14 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
                   <span
                     className={`rounded-lg px-2.5 py-1 font-mono-num text-xs font-bold uppercase ${
                       isSelected
-                        ? 'bg-teal-600 text-white dark:bg-teal-500 dark:text-slate-950'
+                        ? 'bg-blue-600 text-white dark:bg-blue-600 dark:text-white'
                         : 'bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-200'
                     }`}
                   >
                     {lvl.ggufTag}
                   </span>
                   {isSweetSpot ? (
-                    <span className="rounded-full bg-teal-500/15 px-2.5 py-0.5 text-[10px] font-bold text-teal-800 dark:text-teal-300">
+                    <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 dark:text-blue-300">
                       Sweet Spot
                     </span>
                   ) : (
@@ -106,7 +106,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     <div
-                      className="h-full rounded-full bg-teal-500"
+                      className="h-full rounded-full bg-blue-500"
                       style={{ width: `${lvl.qualityRetentionPct}%` }}
                     />
                   </div>
@@ -118,7 +118,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
                     <span
                       className={`font-mono-num font-bold ${
                         lvl.codingRetentionPct >= 96
-                          ? 'text-cyan-700 dark:text-cyan-300'
+                          ? 'text-sky-700 dark:text-sky-300'
                           : lvl.codingRetentionPct >= 88
                           ? 'text-amber-600 dark:text-amber-400'
                           : 'text-rose-600 dark:text-rose-400'
@@ -131,7 +131,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
                     <div
                       className={`h-full rounded-full ${
                         lvl.codingRetentionPct >= 96
-                          ? 'bg-cyan-500'
+                          ? 'bg-sky-500'
                           : lvl.codingRetentionPct >= 88
                           ? 'bg-amber-500'
                           : 'bg-rose-500'
@@ -143,7 +143,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
 
                 <div className="flex items-center justify-between pt-1 font-mono-num text-[10px] text-slate-500 dark:text-slate-400">
                   <span>VRAM saved vs 16-bit: {lvl.vramSavingsPct}%</span>
-                  <span className="font-semibold text-teal-600 group-hover:underline dark:text-teal-400">
+                  <span className="font-semibold text-blue-600 group-hover:underline dark:text-blue-400">
                     {isSelected ? 'Active ✓' : 'Simulate →'}
                   </span>
                 </div>
@@ -155,18 +155,18 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
 
       {/* Practical Hardware Rules */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-teal-500/25 bg-teal-500/[0.05] p-5 dark:bg-teal-500/[0.07]">
-          <div className="flex items-center gap-2 font-display text-sm font-bold text-teal-900 dark:text-teal-300">
-            <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+        <div className="rounded-2xl border border-blue-500/25 bg-blue-500/[0.05] p-5 dark:bg-blue-500/[0.07]">
+          <div className="flex items-center gap-2 font-display text-sm font-bold text-blue-900 dark:text-blue-300">
+            <ShieldCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             Larger Model @ Q4 Beats Smaller Model @ Q8/BF16
           </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             On a <strong>24 GB GPU</strong>, a <strong>27B–32B model at 4-bit</strong> (
-            <code className="rounded bg-teal-500/15 px-1 py-0.5 font-mono-num text-[11px]">
+            <code className="rounded bg-blue-500/15 px-1 py-0.5 font-mono-num text-[11px]">
               UD-Q4_K_XL
             </code>
             , ~20 GB) decisively beats a <strong>12B model at unquantized BF16 (~24 GB)</strong> on coding and logic. Always maximize parameter class first, then spend remaining VRAM on{' '}
-            <code className="rounded bg-teal-500/15 px-1 py-0.5 font-mono-num text-[11px]">Q6_K</code>{' '}
+            <code className="rounded bg-blue-500/15 px-1 py-0.5 font-mono-num text-[11px]">Q6_K</code>{' '}
             or longer context.
           </p>
         </div>
@@ -195,7 +195,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white">
             Decoding GGUF Filenames:{' '}
-            <code className="rounded-lg bg-cyan-500/10 px-2 py-0.5 font-mono-num text-base text-cyan-700 dark:text-cyan-300">
+            <code className="rounded-lg bg-sky-500/10 px-2 py-0.5 font-mono-num text-base text-sky-700 dark:text-sky-300">
               UD-Q4_K_XL
             </code>
           </h3>
@@ -206,7 +206,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="font-mono-num text-sm font-bold text-teal-600 dark:text-teal-400">
+            <div className="font-mono-num text-sm font-bold text-blue-600 dark:text-blue-400">
               UD- <span className="text-xs font-normal text-slate-400">(Prefix)</span>
             </div>
             <div className="mt-1 font-display text-xs font-bold text-slate-900 dark:text-white">
@@ -218,7 +218,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
           </div>
 
           <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="font-mono-num text-sm font-bold text-cyan-600 dark:text-cyan-400">
+            <div className="font-mono-num text-sm font-bold text-sky-600 dark:text-sky-400">
               Q4 <span className="text-xs font-normal text-slate-400">vs.</span> IQ4
             </div>
             <div className="mt-1 font-display text-xs font-bold text-slate-900 dark:text-white">
@@ -258,7 +258,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
       {/* Part 2: Runtime Ecosystem Formats */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#121620]">
         <div className="mb-4 flex items-center gap-2">
-          <Layers className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+          <Layers className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white">
             Runtime Format Comparison: GGUF vs. EXL2/EXL3 vs. AWQ vs. MLX
           </h3>
@@ -274,8 +274,8 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
                 onClick={() => setActiveFormatId(fmt.id)}
                 className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   active
-                    ? 'bg-teal-600 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-500/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                    ? 'bg-blue-600 text-white shadow-2xs dark:bg-blue-600 dark:text-white'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-500/40 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                 }`}
               >
                 {fmt.name}
@@ -291,7 +291,7 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
                 <h4 className="font-display text-base font-bold text-slate-950 dark:text-white">
                   {activeFormat.name}
                 </h4>
-                <p className="mt-0.5 text-xs font-medium text-teal-700 dark:text-teal-400">
+                <p className="mt-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
                   {activeFormat.tagline}
                 </p>
               </div>
@@ -311,20 +311,20 @@ export const QuantizationGuide: React.FC<QuantizationGuideProps> = ({
               {activeFormat.description}
             </p>
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <Info className="h-3.5 w-3.5 text-teal-500" />
+              <Info className="h-3.5 w-3.5 text-blue-500" />
               Best Hardware Target:{' '}
               <strong className="text-slate-900 dark:text-white">{activeFormat.hardwareTarget}</strong>
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-slate-200/70 bg-white p-4 dark:border-slate-800 dark:bg-[#121620]">
-                <div className="mb-2 text-[11px] font-bold tracking-wider text-teal-700 uppercase dark:text-teal-400">
+                <div className="mb-2 text-[11px] font-bold tracking-wider text-blue-700 uppercase dark:text-blue-400">
                   Advantages
                 </div>
                 <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
                   {activeFormat.pros.map((p, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-500" />
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-500" />
                       <span>{p}</span>
                     </li>
                   ))}

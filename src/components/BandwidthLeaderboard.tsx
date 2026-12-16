@@ -236,9 +236,9 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
   const renderSortIcon = (field: BandwidthSortField) => {
     if (sortField !== field) return <ArrowUpDown className="h-3 w-3 opacity-45" />;
     return sortDir === 'desc' ? (
-      <ArrowDown className="h-3 w-3 text-teal-600 dark:text-teal-400" />
+      <ArrowDown className="h-3 w-3 text-blue-600 dark:text-blue-400" />
     ) : (
-      <ArrowUp className="h-3 w-3 text-teal-600 dark:text-teal-400" />
+      <ArrowUp className="h-3 w-3 text-blue-600 dark:text-blue-400" />
     );
   };
 
@@ -265,10 +265,10 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
         <div className="rounded-xl border border-slate-200/80 bg-white/70 p-2 shadow-2xs backdrop-blur-sm dark:border-slate-800/80 dark:bg-[#11151f]/70">
           <div className="mb-1.5 flex items-center justify-between gap-3 px-1">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
-              <Zap className="h-3 w-3 text-teal-600 dark:text-teal-400" />
+              <Zap className="h-3 w-3 text-blue-600 dark:text-blue-400" />
               Simulate Decode Speed
             </span>
-            <span className="font-mono-num text-[11px] text-teal-800 dark:text-teal-400">
+            <span className="font-mono-num text-[11px] text-blue-800 dark:text-blue-400">
               {activeWorkload.shortDesc}
             </span>
           </div>
@@ -286,7 +286,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                   }}
                   className={`rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-medium transition-all ${
                     active
-                      ? 'bg-teal-700 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                      ? 'bg-blue-700 font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white'
                       : 'border border-slate-200/80 bg-slate-50/60 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -307,7 +307,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
           onClick={() => setVendorFilter((v) => (v === 'Apple' ? 'all' : 'Apple'))}
           className={`rounded-2xl border p-4 text-left shadow-2xs transition ${
             vendorFilter === 'Apple'
-              ? 'border-teal-700 bg-teal-500/[0.04] ring-1 ring-teal-700/30 dark:border-teal-400 dark:bg-teal-500/[0.08]'
+              ? 'border-blue-700 bg-blue-500/[0.04] ring-1 ring-blue-700/30 dark:border-blue-400 dark:bg-blue-500/[0.08]'
               : 'border-slate-200/90 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#11151f] dark:hover:border-slate-700'
           }`}
         >
@@ -350,7 +350,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
           onClick={() => setVendorFilter((v) => (v === 'NVIDIA' ? 'all' : 'NVIDIA'))}
           className={`rounded-2xl border p-4 text-left shadow-2xs transition ${
             vendorFilter === 'NVIDIA'
-              ? 'border-teal-700 bg-teal-500/[0.04] ring-1 ring-teal-700/30 dark:border-teal-400 dark:bg-teal-500/[0.08]'
+              ? 'border-blue-700 bg-blue-500/[0.04] ring-1 ring-blue-700/30 dark:border-blue-400 dark:bg-blue-500/[0.08]'
               : 'border-slate-200/90 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#11151f] dark:hover:border-slate-700'
           }`}
         >
@@ -393,7 +393,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
           onClick={() => setVendorFilter((v) => (v === 'AMD' ? 'all' : 'AMD'))}
           className={`rounded-2xl border p-4 text-left shadow-2xs transition ${
             vendorFilter === 'AMD'
-              ? 'border-teal-700 bg-teal-500/[0.04] ring-1 ring-teal-700/30 dark:border-teal-400 dark:bg-teal-500/[0.08]'
+              ? 'border-blue-700 bg-blue-500/[0.04] ring-1 ring-blue-700/30 dark:border-blue-400 dark:bg-blue-500/[0.08]'
               : 'border-slate-200/90 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-[#11151f] dark:hover:border-slate-700'
           }`}
         >
@@ -455,7 +455,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
               onClick={() => setArchFilter('Unified Memory')}
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
                 archFilter === 'Unified Memory'
-                  ? 'bg-teal-700 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                  ? 'bg-blue-700 font-semibold text-white shadow-2xs dark:bg-blue-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -489,7 +489,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                   onClick={() => setVendorFilter(v)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
                     active
-                      ? 'border border-teal-500/30 bg-teal-500/10 font-semibold text-teal-800 dark:text-teal-300'
+                      ? 'border border-blue-500/30 bg-blue-500/10 font-semibold text-blue-800 dark:text-blue-300'
                       : 'border border-slate-200/80 bg-white/70 text-slate-600 hover:border-slate-300 dark:border-slate-800/80 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:border-slate-700'
                   }`}
                 >
@@ -599,7 +599,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                             <span
                               className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${
                                 isUnified
-                                  ? 'border-teal-500/25 bg-teal-500/10 text-teal-800 dark:text-teal-300'
+                                  ? 'border-blue-500/25 bg-blue-500/10 text-blue-800 dark:text-blue-300'
                                   : 'border-slate-200 bg-slate-100/70 text-slate-700 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300'
                               }`}
                             >
@@ -673,7 +673,7 @@ export const BandwidthLeaderboard: React.FC<BandwidthLeaderboardProps> = ({
                     <td className="px-4 py-3.5 text-right">
                       {estTokS !== null ? (
                         <div className="inline-flex flex-col items-end">
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-teal-500/12 px-2.5 py-1 font-mono-num text-xs font-bold text-teal-800 dark:text-teal-300">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-blue-500/12 px-2.5 py-1 font-mono-num text-xs font-bold text-blue-800 dark:text-blue-300">
                             <Zap className="h-3 w-3" />~{estTokS} tok/s
                           </span>
                           <span className="mt-0.5 font-mono-num text-[11px] text-slate-600 dark:text-slate-400">

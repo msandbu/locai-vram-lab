@@ -437,7 +437,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               onClick={() => setActiveTab('scatter')}
               className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-xs font-semibold transition ${
                 activeTab === 'scatter'
-                  ? 'border-teal-700 text-teal-800 dark:border-teal-400 dark:text-teal-300'
+                  ? 'border-blue-700 text-blue-800 dark:border-blue-400 dark:text-blue-300'
                   : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -454,7 +454,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               onClick={() => setActiveTab('dual-bars')}
               className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-xs font-semibold transition ${
                 activeTab === 'dual-bars'
-                  ? 'border-teal-700 text-teal-800 dark:border-teal-400 dark:text-teal-300'
+                  ? 'border-blue-700 text-blue-800 dark:border-blue-400 dark:text-blue-300'
                   : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -471,7 +471,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               onClick={() => setActiveTab('vram-stack')}
               className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-xs font-semibold transition ${
                 activeTab === 'vram-stack'
-                  ? 'border-teal-700 text-teal-800 dark:border-teal-400 dark:text-teal-300'
+                  ? 'border-blue-700 text-blue-800 dark:border-blue-400 dark:text-blue-300'
                   : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -489,7 +489,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                 onClick={() => setFitFilter('runnable-only')}
                 className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   effectiveFitFilter === 'runnable-only'
-                    ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                    ? 'bg-blue-700 text-white shadow-2xs dark:bg-blue-600 dark:text-white'
                     : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
@@ -553,7 +553,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               aria-label="Filter by architecture"
               value={archFilter}
               onChange={(e) => setArchFilter(e.target.value as ArchFilter)}
-              className="h-7.5 rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="h-7.5 rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               <option value="all">All Arch</option>
               <option value="Dense">Dense</option>
@@ -566,7 +566,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                 onClick={() => setZoomToRig((z) => !z)}
                 className={`inline-flex h-7.5 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition ${
                   zoomToRig
-                    ? 'border-teal-600/50 bg-teal-500/10 text-teal-800 dark:text-teal-300'
+                    ? 'border-blue-600/50 bg-blue-500/10 text-blue-800 dark:text-blue-300'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                 }`}
                 title={
@@ -600,7 +600,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
               <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-teal-500 ring-2 ring-teal-500/30" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-blue-500 ring-2 ring-blue-500/30" />
                   Comfortable
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -620,7 +620,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                   </>
                 )}
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-0.5 w-3.5 border-t-2 border-dashed border-cyan-500" />
+                  <span className="h-0.5 w-3.5 border-t-2 border-dashed border-sky-500" />
                   Pareto Frontier
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-medium text-amber-800 dark:text-amber-400">
@@ -642,12 +642,12 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                 setPinnedId(null);
                 setHoveredId(null);
               }}
-              className="relative flex h-[390px] w-full flex-col justify-between rounded-xl bg-[#f8fafc] pt-7 pr-3 pb-3 pl-9 select-none sm:h-[460px] sm:pr-4 sm:pl-12 dark:bg-[#090c13]"
+              className="relative flex h-[390px] w-full flex-col justify-between rounded-xl bg-[#f5f8fc] pt-7 pr-3 pb-3 pl-9 select-none sm:h-[460px] sm:pr-4 sm:pl-12 dark:bg-[#090c13]"
             >
               <div className="relative mb-6 flex-1 w-full sm:mb-7">
                 {/* Runnable Hardware Zone Shading */}
                 <div
-                  className="pointer-events-none absolute top-0 bottom-0 left-0 rounded-l-lg bg-gradient-to-r from-teal-500/[0.04] to-teal-500/[0.14] transition-all duration-300 dark:from-teal-500/[0.03] dark:to-teal-500/[0.15]"
+                  className="pointer-events-none absolute top-0 bottom-0 left-0 rounded-l-lg bg-gradient-to-r from-blue-500/[0.04] to-blue-500/[0.14] transition-all duration-300 dark:from-blue-500/[0.03] dark:to-blue-500/[0.15]"
                   style={{
                     width: `${Math.min(100, Math.max(0, scatterData.xPct(selectedGpu.vramGb)))}%`,
                   }}
@@ -710,7 +710,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       key={tierGb}
                       className={`pointer-events-none absolute top-0 bottom-0 border-l transition-colors ${
                         isSelected
-                          ? 'z-10 border-solid border-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.3)]'
+                          ? 'z-10 border-solid border-blue-500 shadow-[0_0_8px_rgba(20,184,166,0.3)]'
                           : 'border-dashed border-slate-300/60 dark:border-slate-800'
                       }`}
                       style={{ left: `${left}%` }}
@@ -718,7 +718,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       <span
                         className={`absolute -top-5 -translate-x-1/2 rounded-md px-1.5 py-0.5 font-mono-num text-[11px] whitespace-nowrap ${
                           isSelected
-                            ? 'bg-teal-700 font-bold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                            ? 'bg-blue-700 font-bold text-white shadow-2xs dark:bg-blue-600 dark:text-white'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -727,7 +727,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       <span
                         className={`absolute -bottom-5 -translate-x-1/2 font-mono-num text-[11px] whitespace-nowrap transition-colors ${
                           isSelected
-                            ? 'font-bold text-teal-800 dark:text-teal-400'
+                            ? 'font-bold text-blue-800 dark:text-blue-400'
                             : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -750,7 +750,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       strokeWidth="1.75"
                       strokeDasharray="4 4"
                       vectorEffect="non-scaling-stroke"
-                      className="text-cyan-600/70 dark:text-cyan-400/70"
+                      className="text-sky-600/70 dark:text-sky-400/70"
                       points={scatterData.paretoPoints.map((p) => `${p.x},${p.y}`).join(' ')}
                     />
                   </svg>
@@ -788,7 +788,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
 
                   if (vram.fitStatus === 'comfortable') {
                     dotRingClass =
-                      'ring-2 ring-teal-500/70 border-white dark:border-slate-950 shadow-sm';
+                      'ring-2 ring-blue-500/70 border-white dark:border-slate-950 shadow-sm';
                   } else if (vram.fitStatus === 'tight') {
                     dotShapeClass = 'rounded-[3px] rotate-45';
                     dotRingClass =
@@ -803,7 +803,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
 
                   if (isCompared) {
                     dotRingClass =
-                      'ring-4 ring-cyan-400 border-white dark:border-slate-950 scale-125';
+                      'ring-4 ring-sky-400 border-white dark:border-slate-950 scale-125';
                   }
 
                   return (
@@ -844,7 +844,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                               isHovered || pinnedId === model.id
                                 ? 'z-40 bg-slate-950 text-white shadow-lg ring-1 ring-slate-800 dark:bg-white dark:text-slate-950'
                                 : isCompared
-                                ? 'z-30 bg-teal-700 text-white shadow-md dark:bg-teal-500 dark:text-slate-950'
+                                ? 'z-30 bg-blue-700 text-white shadow-md dark:bg-blue-600 dark:text-white'
                                 : 'z-20 bg-white/95 text-slate-900 shadow-2xs ring-1 ring-slate-200/90 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700/80'
                             }`}
                           >
@@ -885,7 +885,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
             {/* Unified Docked Telemetry Inspector Bar Below Chart (Desktop & Mobile — never covers plotted dots) */}
             <div aria-live="polite">
             {hoveredItem ? (
-              <div className="animate-fade-in mt-3 rounded-xl border border-teal-700/25 bg-slate-50/90 p-3.5 dark:border-teal-500/25 dark:bg-[#141926]">
+              <div className="animate-fade-in mt-3 rounded-xl border border-blue-700/25 bg-slate-50/90 p-3.5 dark:border-blue-500/25 dark:bg-[#141926]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -938,7 +938,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       <span
                         className={`font-semibold ${
                           hoveredItem.vram.headroomGb >= 0
-                            ? 'text-teal-800 dark:text-teal-400'
+                            ? 'text-blue-800 dark:text-blue-400'
                             : 'text-rose-700 dark:text-rose-400'
                         }`}
                       >
@@ -953,7 +953,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectModel(hoveredItem.model)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-blue-800 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-400"
                     >
                       <span>Inspect Details</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -1020,7 +1020,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               </div>
               <div className="flex items-center gap-4 text-xs font-medium">
                 <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-600 dark:bg-cyan-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-sky-600 dark:bg-sky-400" />
                   Coding (0–100)
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
@@ -1053,11 +1053,11 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                     <div className="flex items-center gap-2">
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-amber-200/50 dark:bg-amber-950/60">
                         <div
-                          className="h-full rounded-full bg-cyan-600 dark:bg-cyan-400"
+                          className="h-full rounded-full bg-sky-600 dark:bg-sky-400"
                           style={{ width: `${Math.min(100, FRONTIER_BASELINE.codingScore)}%` }}
                         />
                       </div>
-                      <span className="w-8 text-right font-mono-num text-xs font-bold text-cyan-700 dark:text-cyan-300">
+                      <span className="w-8 text-right font-mono-num text-xs font-bold text-sky-700 dark:text-sky-300">
                         {FRONTIER_BASELINE.codingScore}
                       </span>
                     </div>
@@ -1106,10 +1106,10 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                     key={model.id}
                     type="button"
                     onClick={() => onSelectModel(model)}
-                    className="group grid w-full grid-cols-12 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 text-left transition hover:border-teal-500/40 hover:bg-white dark:border-slate-800/70 dark:bg-slate-900/40 dark:hover:bg-slate-900"
+                    className="group grid w-full grid-cols-12 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 text-left transition hover:border-blue-500/40 hover:bg-white dark:border-slate-800/70 dark:bg-slate-900/40 dark:hover:bg-slate-900"
                   >
                     <div className="col-span-12 sm:col-span-4 lg:col-span-3">
-                      <div className="truncate font-display text-xs font-bold text-slate-950 group-hover:text-teal-600 dark:text-slate-100 dark:group-hover:text-teal-400">
+                      <div className="truncate font-display text-xs font-bold text-slate-950 group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
                         {model.name}
                       </div>
                       <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
@@ -1124,11 +1124,11 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       <div className="flex items-center gap-2">
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
                           <div
-                            className="h-full rounded-full bg-cyan-600 dark:bg-cyan-400"
+                            className="h-full rounded-full bg-sky-600 dark:bg-sky-400"
                             style={{ width: `${Math.min(100, model.codingScore)}%` }}
                           />
                         </div>
-                        <span className="w-8 text-right font-mono-num text-xs font-bold text-cyan-700 dark:text-cyan-300">
+                        <span className="w-8 text-right font-mono-num text-xs font-bold text-sky-700 dark:text-sky-300">
                           {model.codingScore}
                         </span>
                       </div>
@@ -1149,7 +1149,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       <span
                         className={`rounded-lg px-2 py-0.5 font-mono-num text-xs font-semibold ${
                           fits
-                            ? 'bg-teal-500/15 text-teal-800 dark:text-teal-300'
+                            ? 'bg-blue-500/15 text-blue-800 dark:text-blue-300'
                             : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
@@ -1176,16 +1176,16 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Visualizes how Weights, KV Context Cache, and Driver Overhead add up against your{' '}
-                  <strong className="text-teal-700 dark:text-teal-400">{selectedGpu.name}</strong> ceiling (0–{maxStackScaleGb} GB scale).
+                  <strong className="text-blue-700 dark:text-blue-400">{selectedGpu.name}</strong> ceiling (0–{maxStackScaleGb} GB scale).
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
                 <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-teal-600 dark:bg-teal-500" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-blue-600 dark:bg-blue-500" />
                   Weights
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-                  <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
                   KV Cache ({contextK}K)
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
@@ -1222,10 +1222,10 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                     key={model.id}
                     type="button"
                     onClick={() => onSelectModel(model)}
-                    className="group grid w-full grid-cols-12 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2 text-left transition hover:border-teal-500/40 hover:bg-white dark:border-slate-800/70 dark:bg-slate-900/40 dark:hover:bg-slate-900"
+                    className="group grid w-full grid-cols-12 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2 text-left transition hover:border-blue-500/40 hover:bg-white dark:border-slate-800/70 dark:bg-slate-900/40 dark:hover:bg-slate-900"
                   >
                     <div className="col-span-12 sm:col-span-3 truncate">
-                      <span className="font-display text-xs font-bold text-slate-950 group-hover:text-teal-600 dark:text-slate-100 dark:group-hover:text-teal-400">
+                      <span className="font-display text-xs font-bold text-slate-950 group-hover:text-blue-600 dark:text-slate-100 dark:group-hover:text-blue-400">
                         {model.name}
                       </span>
                       <span className="ml-1.5 font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
@@ -1240,11 +1240,11 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                         title={`${selectedGpu.name} limit`}
                       />
                       <div
-                        className="h-full bg-teal-600 transition-all dark:bg-teal-500"
+                        className="h-full bg-blue-600 transition-all dark:bg-blue-500"
                         style={{ width: `${wPct}%` }}
                       />
                       <div
-                        className="h-full bg-cyan-400 transition-all"
+                        className="h-full bg-sky-400 transition-all"
                         style={{ width: `${kvPct}%` }}
                       />
                       <div
@@ -1259,7 +1259,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       </span>
                       <span
                         className={`h-2 w-2 rounded-full ${
-                          fits ? 'bg-teal-500' : 'bg-rose-500'
+                          fits ? 'bg-blue-500' : 'bg-rose-500'
                         }`}
                       />
                     </div>
