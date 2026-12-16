@@ -36,14 +36,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Cpu className="h-4 w-4" />
           </div>
           <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-display text-base font-bold tracking-tight text-slate-950 dark:text-white">
-                LOCAI
-              </span>
-              <span className="rounded-md border border-blue-700/25 bg-blue-700/10 px-1.5 py-0.5 font-mono-num text-[11px] font-bold text-blue-800 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-300">
-                VRAM LAB
-              </span>
-            </div>
+            <span className="font-display text-base font-bold tracking-tight text-slate-950 dark:text-white">
+              LOCAI
+            </span>
             <span className="hidden text-[11px] text-slate-600 xl:block dark:text-slate-400">
               Local Model Sizing &amp; Benchmarks
             </span>
