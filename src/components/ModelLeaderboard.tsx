@@ -4,6 +4,7 @@ import {
   INTELLIGENCE_SCORE_SCALE,
   LocalAIModel,
   QuantKey,
+  SizeTier,
 } from '../types/models';
 import { getCreatorInitials } from '../utils/vram';
 import { ArchFilter, EnrichedModel, FitFilter } from './BenchmarkCharts';
@@ -38,6 +39,8 @@ interface ModelLeaderboardProps {
   onChangeFitFilter?: (filter: FitFilter) => void;
   archFilter?: ArchFilter;
   onChangeArchFilter?: (filter: ArchFilter) => void;
+  tierFilter?: 'all' | SizeTier;
+  onChangeTierFilter?: (tier: 'all' | SizeTier) => void;
 }
 
 type SortField = 'coding' | 'intelligence' | 'vram' | 'params' | 'context' | 'speed';
@@ -57,6 +60,8 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
   onChangeFitFilter,
   archFilter: controlledArchFilter,
   onChangeArchFilter,
+  tierFilter = 'all',
+  onChangeTierFilter,
 }) => {
   const [query, setQuery] = useState('');
   const [internalFitFilter, setInternalFitFilter] = useState<FitFilter>('runnable-only');
@@ -301,6 +306,21 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
               </button>
             ))}
           </div>
+
+          {onChangeTierFilter && (
+            <select
+              aria-label="Filter by parameter weight tier"
+              value={tierFilter}
+              onChange={(e) => onChangeTierFilter(e.target.value as 'all' | SizeTier)}
+              className="h-8.5 rounded-lg border border-slate-200/80 bg-slate-50/50 px-2 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-300"
+            >
+              <option value="all">All weights</option>
+              <option value="tiny">Edge (≤4B)</option>
+              <option value="small">Desktop (&gt;4B–40B)</option>
+              <option value="medium">Workstation (&gt;40B–150B)</option>
+              <option value="large">Cluster (150B+)</option>
+            </select>
+          )}
 
           <button
             type="button"

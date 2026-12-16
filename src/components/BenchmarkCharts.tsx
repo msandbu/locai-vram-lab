@@ -4,13 +4,8 @@ import { formatParamsB, VramEstimate } from '../utils/vram';
 import { CompatibilityBadge } from './CompatibilityBadge';
 import {
   BarChart3,
-  Brain,
-  Code2,
   Compass,
-  Cpu,
   Layers,
-  Sparkles,
-  Zap,
   ZoomIn,
   Check,
   Plus,
@@ -158,47 +153,6 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
           b.model.codingScore +
           b.model.intelligenceScore * 1.5 -
           (a.model.codingScore + a.model.intelligenceScore * 1.5)
-      )[0] ?? null
-    );
-  }, [fittingModels]);
-
-  const bestCoderForGpu = useMemo(() => {
-    return [...fittingModels].sort((a, b) => b.model.codingScore - a.model.codingScore)[0] ?? null;
-  }, [fittingModels]);
-
-  // When bestCoder is identical to bestOverall, provide high-value diversity:
-  // Best VRAM Efficiency (highest coding score per GB VRAM used)
-  const bestEfficiencyForGpu = useMemo(() => {
-    const candidates = fittingModels.filter(
-      (m) => m.model.id !== bestOverallForGpu?.model.id && m.model.codingScore >= 40
-    );
-    return (
-      [...candidates].sort(
-        (a, b) =>
-          b.model.codingScore / b.vram.totalVramGb -
-          a.model.codingScore / a.vram.totalVramGb
-      )[0] ?? null
-    );
-  }, [fittingModels, bestOverallForGpu]);
-
-  const showEfficiencyTile = Boolean(
-    bestCoderForGpu &&
-      bestOverallForGpu &&
-      bestCoderForGpu.model.id === bestOverallForGpu.model.id &&
-      bestEfficiencyForGpu
-    );
-
-  const topIntelOverall = useMemo(() => {
-    return (
-      [...items]
-        .sort((a, b) => b.model.intelligenceScore - a.model.intelligenceScore)[0] ?? null
-    );
-  }, [items]);
-
-  const fastestFitting = useMemo(() => {
-    return (
-      [...fittingModels].sort(
-        (a, b) => (b.vram.estTokensPerSec ?? 0) - (a.vram.estTokensPerSec ?? 0)
       )[0] ?? null
     );
   }, [fittingModels]);
@@ -451,150 +405,14 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
   }, [filteredScatterItems, selectedGpu.vramGb]);
 
   return (
-    <section id="visualizer" className="scroll-mt-20 space-y-4">
-      {/* Compact 4-Slot Hardware Telemetry Bar (keeps Pareto chart above the fold on 1440x900) */}
-      <div className="grid grid-cols-1 divide-y divide-slate-200/80 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-4 dark:divide-slate-800 dark:border-slate-800 dark:bg-[#11151f]">
-        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-teal-800 uppercase dark:text-teal-400">
-              <Cpu className="h-3.5 w-3.5" />
-              Best Fit ({selectedGpu.shortLabel})
-            </span>
-            {bestOverallForGpu && (
-              <span className="font-mono-num text-[11px] font-semibold text-teal-800 dark:text-teal-400">
-                +{bestOverallForGpu.vram.headroomGb}G free
-              </span>
-            )}
-          </div>
-          {bestOverallForGpu ? (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => onSelectModel(bestOverallForGpu.model)}
-                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
-              >
-                {bestOverallForGpu.model.name}
-              </button>
-              <span className="shrink-0 font-mono-num text-xs text-slate-600 dark:text-slate-400">
-                {bestOverallForGpu.vram.totalVramGb}G
-              </span>
-            </div>
-          ) : (
-            <span className="text-xs text-slate-600 dark:text-slate-400">No native fit</span>
-          )}
-        </div>
-
-        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
-              {showEfficiencyTile ? (
-                <Sparkles className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
-              ) : (
-                <Code2 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
-              )}
-              {showEfficiencyTile ? "Best Efficiency" : "Top Local Coder"}
-            </span>
-            {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu) && (
-              <span className="font-mono-num text-[11px] font-bold text-teal-800 dark:text-teal-400">
-                {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.model.codingScore}/100
-              </span>
-            )}
-          </div>
-          {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu) ? (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  onSelectModel((showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.model)
-                }
-                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
-              >
-                {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.model.name}
-              </button>
-              <span className="shrink-0 font-mono-num text-xs text-slate-600 dark:text-slate-400">
-                {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.vram.totalVramGb}G
-              </span>
-            </div>
-          ) : (
-            <span className="text-xs text-slate-600 dark:text-slate-400">—</span>
-          )}
-        </div>
-
-        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-amber-800 uppercase dark:text-amber-400">
-              <Zap className="h-3.5 w-3.5" />
-              Fastest Local Gen
-            </span>
-            {fastestFitting?.vram.estTokensPerSec && (
-              <span className="font-mono-num text-[11px] font-bold text-amber-800 dark:text-amber-400">
-                ~{fastestFitting.vram.estTokensPerSec} tok/s
-              </span>
-            )}
-          </div>
-          {fastestFitting ? (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => onSelectModel(fastestFitting.model)}
-                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
-              >
-                {fastestFitting.model.name}
-              </button>
-              <span className="shrink-0 font-mono-num text-xs text-slate-600 dark:text-slate-400">
-                {fastestFitting.vram.totalVramGb}G
-              </span>
-            </div>
-          ) : (
-            <span className="text-xs text-slate-600 dark:text-slate-400">—</span>
-          )}
-        </div>
-
-        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
-              <Brain className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
-              Tier Ceiling (AA v5)
-            </span>
-            {topIntelOverall && (
-              <span
-                className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] font-semibold ${
-                  topIntelOverall.vram.isRunnable
-                    ? "bg-teal-700/10 text-teal-800 dark:bg-teal-400/15 dark:text-teal-300"
-                    : "bg-rose-700/10 text-rose-800 dark:bg-rose-400/15 dark:text-rose-300"
-                }`}
-              >
-                {topIntelOverall.vram.isRunnable
-                  ? `Fits ${selectedGpu.shortLabel}`
-                  : `Needs ${topIntelOverall.vram.minTierLabel}`}
-              </span>
-            )}
-          </div>
-          {topIntelOverall ? (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => onSelectModel(topIntelOverall.model)}
-                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
-              >
-                {topIntelOverall.model.name}
-              </button>
-              <span className="shrink-0 font-mono-num text-xs font-bold text-slate-800 dark:text-slate-200">
-                {topIntelOverall.model.intelligenceScore}/{FRONTIER_BASELINE.intelligenceScore}
-              </span>
-            </div>
-          ) : (
-            <span className="text-xs text-slate-600 dark:text-slate-400">—</span>
-          )}
-        </div>
-      </div>
-
+    <section id="visualizer" className="scroll-mt-24">
       {/* Main Workbench Data Visualization */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-[#11151f]">
-        {/* Navigation Tabs Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 bg-slate-50/60 px-4 py-2.5 sm:px-5 dark:border-slate-800/80 dark:bg-[#0c0f16]">
+        {/* Single Unified Chart Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-4 sm:px-5 dark:border-slate-800/80">
+          {/* Left: Clean Underline View Tabs */}
           <div
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex items-center gap-1"
             role="tablist"
             aria-label="Visualization views"
             onKeyDown={(e) => {
@@ -617,14 +435,14 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               aria-controls="panel-scatter"
               tabIndex={activeTab === 'scatter' ? 0 : -1}
               onClick={() => setActiveTab('scatter')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-xs font-semibold transition ${
                 activeTab === 'scatter'
-                  ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                  : 'bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                  ? 'border-teal-700 text-teal-800 dark:border-teal-400 dark:text-teal-300'
+                  : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
-              GPU Memory vs. Score Map
+              <span>Map</span>
             </button>
             <button
               id="tab-dual-bars"
@@ -634,14 +452,14 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               aria-controls="panel-dual-bars"
               tabIndex={activeTab === 'dual-bars' ? 0 : -1}
               onClick={() => setActiveTab('dual-bars')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-xs font-semibold transition ${
                 activeTab === 'dual-bars'
-                  ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                  : 'bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                  ? 'border-teal-700 text-teal-800 dark:border-teal-400 dark:text-teal-300'
+                  : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              Coding &amp; Intelligence Ranking
+              <span>Ranking</span>
             </button>
             <button
               id="tab-vram-stack"
@@ -651,147 +469,104 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               aria-controls="panel-vram-stack"
               tabIndex={activeTab === 'vram-stack' ? 0 : -1}
               onClick={() => setActiveTab('vram-stack')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-xs font-semibold transition ${
                 activeTab === 'vram-stack'
-                  ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                  : 'bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                  ? 'border-teal-700 text-teal-800 dark:border-teal-400 dark:text-teal-300'
+                  : 'border-transparent text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
-              VRAM Allocation Stack
+              <span>VRAM Stack</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1 rounded-xl border border-slate-200/80 bg-white/80 p-1 dark:border-slate-800 dark:bg-slate-900/80">
-            <button
-              type="button"
-              onClick={() => setYMetric("coding")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                yMetric === "coding"
-                  ? "bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950"
-                  : "text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
-              }`}
-            >
-              Coding Score
-            </button>
-            <button
-              type="button"
-              onClick={() => setYMetric("intelligence")}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                yMetric === "intelligence"
-                  ? "bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950"
-                  : "text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
-              }`}
-            >
-              Intelligence (AA v5)
-            </button>
-          </div>
-        </div>
-
-        {/* Universal Mobile-Friendly Hardware Fit & Architecture Filter Bar (applies to all 3 chart views) */}
-        <div className="flex flex-col gap-2 border-b border-slate-200/70 bg-slate-50/40 px-4 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 dark:border-slate-800/70 dark:bg-[#0e121b]">
-          {/* Primary Hardware Fit Segmented Control */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
-              Show:
-            </span>
-            <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-white p-1 sm:flex sm:flex-initial dark:border-slate-800 dark:bg-slate-900">
+          {/* Right: Compact Filters (single primary teal accent on Fits GPU) */}
+          <div className="flex flex-wrap items-center gap-2 py-2">
+            {/* Primary Hardware Fit Segmented Control */}
+            <div className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-50/70 p-0.5 dark:border-slate-800 dark:bg-slate-900">
               <button
                 type="button"
                 onClick={() => setFitFilter('runnable-only')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   effectiveFitFilter === 'runnable-only'
                     ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 <span>Fits {selectedGpu.shortLabel}</span>
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
-                    effectiveFitFilter === 'runnable-only'
-                      ? 'bg-teal-900/50 text-white dark:bg-slate-950/20 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {fittingModels.length}
-                </span>
+                <span className="font-mono-num opacity-80">{fittingModels.length}</span>
               </button>
-
               <button
                 type="button"
                 onClick={() => setFitFilter('with-offload')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
                   effectiveFitFilter === 'with-offload'
-                    ? 'bg-slate-950 text-white shadow-2xs dark:bg-white dark:text-slate-950'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    ? 'bg-white font-semibold text-slate-950 shadow-2xs dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
                 <span>+ Offload</span>
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
-                    effectiveFitFilter === 'with-offload'
-                      ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {runnableWithOffloadModels.length}
-                </span>
+                <span className="font-mono-num opacity-75">{runnableWithOffloadModels.length}</span>
               </button>
-
               <button
                 type="button"
                 onClick={() => setFitFilter('all')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition ${
                   effectiveFitFilter === 'all'
-                    ? 'bg-slate-950 text-white shadow-2xs dark:bg-white dark:text-slate-950'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    ? 'bg-white font-semibold text-slate-950 shadow-2xs dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >
-                <span>All Models</span>
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
-                    effectiveFitFilter === 'all'
-                      ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                  }`}
-                >
-                  {items.length}
-                </span>
+                <span>All</span>
+                <span className="font-mono-num opacity-75">{items.length}</span>
               </button>
             </div>
-            {effectiveFitFilter !== fitFilter && (
-              <span className="rounded-md bg-amber-700/10 px-2 py-1 text-[11px] font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-300">
-                0 native fits in this weight tier — expanded automatically
-              </span>
-            )}
-          </div>
 
-          {/* Secondary Architecture & Axis Zoom Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:justify-end">
-            <div className="flex items-center rounded-xl border border-slate-200/90 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-              {(['all', 'Dense', 'MoE'] as ArchFilter[]).map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  onClick={() => setArchFilter(a)}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-                    archFilter === a
-                      ? 'bg-slate-900 font-semibold text-white shadow-2xs dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  {a === 'all' ? 'All Arch' : a}
-                </button>
-              ))}
+            {/* Quiet Metric Toggle */}
+            <div className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-50/70 p-0.5 dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setYMetric('coding')}
+                className={`rounded-md px-2 py-1 text-xs font-medium transition ${
+                  yMetric === 'coding'
+                    ? 'bg-white font-semibold text-slate-950 shadow-2xs dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                Coding
+              </button>
+              <button
+                type="button"
+                onClick={() => setYMetric('intelligence')}
+                className={`rounded-md px-2 py-1 text-xs font-medium transition ${
+                  yMetric === 'intelligence'
+                    ? 'bg-white font-semibold text-slate-950 shadow-2xs dark:bg-slate-800 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                Intelligence
+              </button>
             </div>
+
+            {/* Compact Architecture Dropdown */}
+            <select
+              aria-label="Filter by architecture"
+              value={archFilter}
+              onChange={(e) => setArchFilter(e.target.value as ArchFilter)}
+              className="h-7.5 rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <option value="all">All Arch</option>
+              <option value="Dense">Dense</option>
+              <option value="MoE">MoE</option>
+            </select>
 
             {effectiveFitFilter !== 'runnable-only' && (
               <button
                 type="button"
                 onClick={() => setZoomToRig((z) => !z)}
-                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition ${
+                className={`inline-flex h-7.5 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition ${
                   zoomToRig
-                    ? 'border-teal-500/50 bg-teal-500/10 text-teal-700 dark:text-teal-300'
+                    ? 'border-teal-600/50 bg-teal-500/10 text-teal-800 dark:text-teal-300'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
                 }`}
                 title={
@@ -801,72 +576,65 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                 }
               >
                 <ZoomIn className="h-3 w-3" />
-                <span>{zoomToRig ? 'Reset Zoom' : `Zoom ≤${selectedGpu.shortLabel}`}</span>
+                <span>{zoomToRig ? 'Reset' : `≤${selectedGpu.shortLabel}`}</span>
               </button>
             )}
           </div>
         </div>
 
+        {/* Auto-expand notice only when 0 models fit the active weight tier */}
+        {effectiveFitFilter !== fitFilter && (
+          <div className="border-b border-amber-500/20 bg-amber-500/[0.06] px-4 py-1.5 text-xs text-amber-900 sm:px-5 dark:text-amber-200">
+            0 models fit {selectedGpu.shortLabel} in this filter — showing all {items.length} models automatically.
+          </div>
+        )}
+
         {/* VIEW 1: GPU MEMORY VS SCORE SCATTER PLOT */}
         {activeTab === 'scatter' && (
-          <div id="panel-scatter" role="tabpanel" aria-labelledby="tab-scatter" className="p-4 sm:p-6">
-            {/* Scatter Header */}
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-base font-bold text-slate-950 sm:text-lg dark:text-white">
-                  Local {yMetric === 'coding' ? 'Coding' : 'Intelligence'} Capability by Hardware Footprint
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  {effectiveFitFilter === 'runnable-only'
-                    ? `Showing only models that fit ${selectedGpu.name} (${selectedGpu.shortLabel}) at ${selectedQuant.toUpperCase()} + ${contextK}K context.`
-                    : effectiveFitFilter === 'with-offload'
-                    ? `Showing models runnable natively or via CPU/RAM offload on ${selectedGpu.shortLabel}.`
-                    : `Total footprint includes ${selectedQuant.toUpperCase()} weights + ${contextK}K KV cache + runtime overhead buffer.`}
-                </p>
-              </div>
+          <div id="panel-scatter" role="tabpanel" aria-labelledby="tab-scatter" className="p-3.5 sm:p-5">
+            <h2 className="sr-only">
+              Local {yMetric === 'coding' ? 'Coding' : 'Intelligence'} Capability by Hardware Footprint
+            </h2>
 
-              <div className="rounded-lg bg-slate-100/80 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
-                Showing {filteredScatterItems.length} of {items.length} models
+            {/* Slim 1-line Legend */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-teal-500 ring-2 ring-teal-500/30" />
+                  Comfortable
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[2px] rotate-45 bg-amber-500" />
+                  Tight
+                </span>
+                {effectiveFitFilter !== 'runnable-only' && (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" />
+                      Offload
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-slate-400 opacity-60 dark:bg-slate-600" />
+                      OOM
+                    </span>
+                  </>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-0.5 w-3.5 border-t-2 border-dashed border-cyan-500" />
+                  Pareto Frontier
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-amber-800 dark:text-amber-400">
+                  <span className="h-0.5 w-3.5 border-t-2 border-dashed border-amber-500" />
+                  Ceiling: {FRONTIER_BASELINE.name} (
+                  {yMetric === 'coding'
+                    ? FRONTIER_BASELINE.codingScore
+                    : FRONTIER_BASELINE.intelligenceScore}
+                  )
+                </span>
               </div>
             </div>
 
-            {/* Semantic Legend Strip */}
-            <div className="mb-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] text-slate-600 sm:text-xs dark:text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-teal-500 ring-2 ring-teal-500/30" />
-                Comfortable Fit
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                Tight Fit
-              </span>
-              {effectiveFitFilter !== 'runnable-only' && (
-                <>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
-                    Requires Offloading
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-slate-400 opacity-60 dark:bg-slate-600" />
-                    Not Supported
-                  </span>
-                </>
-              )}
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-3.5 border-t-2 border-dashed border-cyan-500" />
-                Optimal Frontier (Pareto)
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
-                <span className="h-0.5 w-3.5 border-t-2 border-dashed border-amber-500" />
-                Ceiling: {FRONTIER_BASELINE.name} (
-                {yMetric === 'coding'
-                  ? FRONTIER_BASELINE.codingScore
-                  : FRONTIER_BASELINE.intelligenceScore}
-                )
-              </span>
-            </div>
-
-            {/* Scatter Canvas Container (flush surface inside card — no nested card border) */}
+            {/* Scatter Canvas Container (flush surface inside card — taller so data dominates) */}
             <div
               onMouseLeave={() => scheduleHoverClear(180)}
               onMouseEnter={cancelHoverClear}
@@ -874,7 +642,7 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                 setPinnedId(null);
                 setHoveredId(null);
               }}
-              className="relative flex h-[340px] w-full flex-col justify-between rounded-xl bg-[#f8fafc] pt-7 pr-3 pb-3 pl-9 select-none sm:h-[395px] sm:pr-4 sm:pl-12 dark:bg-[#090c13]"
+              className="relative flex h-[390px] w-full flex-col justify-between rounded-xl bg-[#f8fafc] pt-7 pr-3 pb-3 pl-9 select-none sm:h-[460px] sm:pr-4 sm:pl-12 dark:bg-[#090c13]"
             >
               <div className="relative mb-6 flex-1 w-full sm:mb-7">
                 {/* Runnable Hardware Zone Shading */}

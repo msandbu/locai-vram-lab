@@ -40,14 +40,6 @@ const HOSTING_TOOLS = hostingToolsRaw as HostingTool[];
 type TierFilter = 'all' | SizeTier;
 type ActivePage = 'workbench' | 'guide' | 'hosting';
 
-const TIER_TABS: { key: TierFilter; label: string; hint: string }[] = [
-  { key: 'all', label: 'All Weights', hint: 'Full catalog' },
-  { key: 'tiny', label: 'Edge (≤4B)', hint: 'Laptops & iGPUs' },
-  { key: 'small', label: 'Desktop (>4B–40B)', hint: '8GB–32GB GPUs' },
-  { key: 'medium', label: 'Workstation (>40B–150B)', hint: '48GB–128GB rigs' },
-  { key: 'large', label: 'Cluster / Ultra (150B+)', hint: '256GB+ MoEs' },
-];
-
 const getInitialPage = (): ActivePage => {
   if (typeof window === 'undefined') return 'workbench';
   const hash = window.location.hash.toLowerCase();
@@ -173,10 +165,8 @@ export const App: React.FC = () => {
     addedId: string;
   } | null>(null);
   const [compareModalOpen, setCompareModalOpen] = useState<boolean>(false);
-  const [showStickyRig, setShowStickyRig] = useState<boolean>(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const hardwareDeckRef = useRef<HTMLDivElement | null>(null);
   const compareNoticeTimerRef = useRef<number | null>(null);
 
   const openFeedbackModal = (prefillName = '') => {
@@ -230,21 +220,6 @@ export const App: React.FC = () => {
     setFitFilter('runnable-only');
     setArchFilter('all');
   };
-
-  useEffect(() => {
-    if (currentPage !== 'workbench' || !hardwareDeckRef.current) {
-      setShowStickyRig(false);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setShowStickyRig(!entry.isIntersecting);
-      },
-      { threshold: 0, rootMargin: '-64px 0px 0px 0px' }
-    );
-    observer.observe(hardwareDeckRef.current);
-    return () => observer.disconnect();
-  }, [currentPage]);
 
   useEffect(() => {
     return () => {
@@ -404,16 +379,6 @@ export const App: React.FC = () => {
     }));
   }, [tierFilter, selectedQuant, contextK, kvQuantQ8, selectedGpu]);
 
-  const fittingCount = useMemo(
-    () => enrichedItems.filter((i) => i.vram.isRunnable).length,
-    [enrichedItems]
-  );
-
-  const offloadCount = useMemo(
-    () => enrichedItems.filter((i) => i.vram.fitStatus === 'offload').length,
-    [enrichedItems]
-  );
-
   const hasCustomFilters =
     tierFilter !== 'all' || fitFilter !== 'runnable-only' || archFilter !== 'all';
 
@@ -445,142 +410,27 @@ export const App: React.FC = () => {
 
       {currentPage === 'workbench' ? (
         <>
-          {/* Silicon Workbench Rig Header with Blueprint Grid */}
-          <section className="bg-workbench-grid relative border-b border-slate-200/80 pt-3.5 pb-4 dark:border-slate-800/80">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              {/* Top Workbench Title + Hardware Class Selector Chips */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <h1 className="font-display text-lg font-bold tracking-tight text-slate-950 sm:text-xl dark:text-white">
-                  Local LLM VRAM Workbench
-                </h1>
+          <h1 className="sr-only">Local LLM VRAM Workbench</h1>
 
-                <nav
-                  aria-label="Hardware parameter classes"
-                  className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-white/80 p-1 backdrop-blur-sm dark:border-slate-800/80 dark:bg-[#11151f]/80"
-                >
-                  {TIER_TABS.map((tab) => {
-                    const active = tierFilter === tab.key;
-                    const count =
-                      tab.key === 'all'
-                        ? MODELS.length
-                        : MODELS.filter((m) => m.sizeTier === tab.key).length;
-                    return (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        onClick={() => setTierFilter(tab.key)}
-                        title={tab.hint}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
-                          active
-                            ? 'bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950'
-                            : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white'
-                        }`}
-                      >
-                        <span>{tab.label}</span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
-                            active
-                              ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
-                              : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800/80 dark:text-slate-300'
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </nav>
-              </div>
-
-              {/* Rig Configuration Deck */}
-              <div ref={hardwareDeckRef} className="mt-3">
-                <HardwareBar
-                  gpus={GPUS}
-                  selectedGpu={selectedGpu}
-                  onSelectGpu={setSelectedGpu}
-                  quantLevels={QUANT_LEVELS}
-                  selectedQuant={selectedQuant}
-                  onSelectQuant={setSelectedQuant}
-                  contextK={contextK}
-                  onSelectContextK={setContextK}
-                  kvQuantQ8={kvQuantQ8}
-                  onToggleKvQuant={() => setKvQuantQ8((v) => !v)}
-                  fittingCount={fittingCount}
-                  offloadCount={offloadCount}
-                  totalCount={enrichedItems.length}
-                  onResetDefaults={handleResetAllDefaults}
-                  fitFilter={fitFilter}
-                  onChangeFitFilter={setFitFilter}
-                  onEnsureOnlyFitsGpu={() => setFitFilter('runnable-only')}
-                  hasCustomFilters={hasCustomFilters}
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Compact Sticky Rig Switcher when HardwareBar scrolls out of view */}
-          {showStickyRig && (
-            <div
-              role="region"
-              aria-label="Active rig summary"
-              className="sticky top-[57px] z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-2xs dark:border-slate-800/80 dark:bg-[#0d111a]/95"
-            >
-              <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-6 lg:px-8">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono-num font-bold text-teal-800 dark:text-teal-300">
-                    {selectedGpu.shortLabel}
-                  </span>
-                  <span className="text-slate-300 dark:text-slate-700">·</span>
-                  <select
-                    aria-label="Quick switch quantization"
-                    value={selectedQuant}
-                    onChange={(e) => setSelectedQuant(e.target.value as QuantKey)}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono-num text-xs font-semibold text-slate-900 uppercase dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  >
-                    {QUANT_LEVELS.map((q) => (
-                      <option key={q.key} value={q.key}>
-                        {q.key.toUpperCase()}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Quick switch context window"
-                    value={contextK}
-                    onChange={(e) => setContextK(Number(e.target.value))}
-                    className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono-num text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  >
-                    {[8, 32, 64, 128].map((k) => (
-                      <option key={k} value={k}>
-                        {k}K ctx
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    aria-pressed={kvQuantQ8}
-                    onClick={() => setKvQuantQ8((v) => !v)}
-                    className={`rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-semibold transition ${
-                      kvQuantQ8
-                        ? 'border-teal-700/40 bg-teal-700/15 text-teal-900 dark:border-teal-400/40 dark:bg-teal-400/15 dark:text-teal-300'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    Q8 KV: {kvQuantQ8 ? 'ON' : 'OFF'}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="text-xs font-semibold text-teal-800 hover:underline dark:text-teal-400"
-                >
-                  Change GPU ↑
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Single-Row Sticky Rig Toolbar */}
+          <HardwareBar
+            gpus={GPUS}
+            selectedGpu={selectedGpu}
+            onSelectGpu={setSelectedGpu}
+            quantLevels={QUANT_LEVELS}
+            selectedQuant={selectedQuant}
+            onSelectQuant={setSelectedQuant}
+            contextK={contextK}
+            onSelectContextK={setContextK}
+            kvQuantQ8={kvQuantQ8}
+            onToggleKvQuant={() => setKvQuantQ8((v) => !v)}
+            onResetDefaults={handleResetAllDefaults}
+            onEnsureOnlyFitsGpu={() => setFitFilter('runnable-only')}
+            hasCustomFilters={hasCustomFilters}
+          />
 
           {/* Main Workbench Content */}
-          <main className="mx-auto max-w-7xl space-y-10 sm:space-y-12 px-4 py-5 sm:px-6 lg:px-8">
+          <main className="mx-auto max-w-7xl space-y-10 sm:space-y-12 px-4 py-4 sm:px-6 lg:px-8">
             <BenchmarkCharts
               items={enrichedItems}
               selectedGpu={selectedGpu}
@@ -609,6 +459,8 @@ export const App: React.FC = () => {
               onChangeFitFilter={setFitFilter}
               archFilter={archFilter}
               onChangeArchFilter={setArchFilter}
+              tierFilter={tierFilter}
+              onChangeTierFilter={setTierFilter}
             />
 
             <BandwidthLeaderboard entries={BANDWIDTH_ENTRIES} selectedGpu={selectedGpu} />
