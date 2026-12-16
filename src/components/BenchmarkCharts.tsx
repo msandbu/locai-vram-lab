@@ -14,7 +14,6 @@ import {
   ZoomIn,
   Check,
   Plus,
-  AlertTriangle,
   ArrowRight,
   X,
 } from 'lucide-react';
@@ -25,6 +24,7 @@ export interface EnrichedModel {
 }
 
 export type FitFilter = 'runnable-only' | 'with-offload' | 'all';
+export type ArchFilter = 'all' | 'Dense' | 'MoE';
 
 interface BenchmarkChartsProps {
   items: EnrichedModel[];
@@ -36,11 +36,12 @@ interface BenchmarkChartsProps {
   onToggleCompare?: (modelId: string) => void;
   fitFilter?: FitFilter;
   onChangeFitFilter?: (filter: FitFilter) => void;
+  archFilter?: ArchFilter;
+  onChangeArchFilter?: (filter: ArchFilter) => void;
 }
 
 type ChartTab = 'scatter' | 'dual-bars' | 'vram-stack';
 type YMetric = 'coding' | 'intelligence';
-type ArchFilter = 'all' | 'Dense' | 'MoE';
 
 const CANDIDATE_GPU_TIER_LINES = [4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 256, 512, 1024];
 
@@ -66,11 +67,14 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
   onToggleCompare,
   fitFilter: controlledFitFilter,
   onChangeFitFilter,
+  archFilter: controlledArchFilter,
+  onChangeArchFilter,
 }) => {
   const [activeTab, setActiveTab] = useState<ChartTab>('scatter');
   const [yMetric, setYMetric] = useState<YMetric>('coding');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [archFilter, setArchFilter] = useState<ArchFilter>('all');
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [internalArchFilter, setInternalArchFilter] = useState<ArchFilter>('all');
   const [internalFitFilter, setInternalFitFilter] = useState<FitFilter>('runnable-only');
   const [zoomToRig, setZoomToRig] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -82,6 +86,12 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
   const setFitFilter = (next: FitFilter) => {
     setInternalFitFilter(next);
     onChangeFitFilter?.(next);
+  };
+
+  const archFilter = controlledArchFilter ?? internalArchFilter;
+  const setArchFilter = (next: ArchFilter) => {
+    setInternalArchFilter(next);
+    onChangeArchFilter?.(next);
   };
 
   useEffect(() => {
@@ -409,9 +419,10 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
     isMobile,
   ]);
 
+  const activePreviewId = pinnedId ?? hoveredId;
   const hoveredItem = useMemo(
-    () => items.find((i) => i.model.id === hoveredId) ?? null,
-    [items, hoveredId]
+    () => items.find((i) => i.model.id === activePreviewId) ?? null,
+    [items, activePreviewId]
   );
 
   const dualBarItems = useMemo(() => {
@@ -440,487 +451,158 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
   }, [filteredScatterItems, selectedGpu.vramGb]);
 
   return (
-    <section id="visualizer" className="scroll-mt-20 space-y-6">
-      {/* 4-Card Hardware Telemetry Spotlight Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Card 1: Best Overall Fit */}
-        <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition-all hover:border-teal-500/50 hover:shadow-md dark:border-slate-800 dark:bg-[#11151f]">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-teal-600 uppercase dark:text-teal-400">
-                Best Overall Fit ({selectedGpu.shortLabel})
+    <section id="visualizer" className="scroll-mt-20 space-y-4">
+      {/* Compact 4-Slot Hardware Telemetry Bar (keeps Pareto chart above the fold on 1440x900) */}
+      <div className="grid grid-cols-1 divide-y divide-slate-200/80 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-4 dark:divide-slate-800 dark:border-slate-800 dark:bg-[#11151f]">
+        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-teal-800 uppercase dark:text-teal-400">
+              <Cpu className="h-3.5 w-3.5" />
+              Best Fit ({selectedGpu.shortLabel})
+            </span>
+            {bestOverallForGpu && (
+              <span className="font-mono-num text-[11px] font-semibold text-teal-800 dark:text-teal-400">
+                +{bestOverallForGpu.vram.headroomGb}G free
               </span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
-                <Cpu className="h-3.5 w-3.5" />
-              </span>
-            </div>
-
-            {bestOverallForGpu ? (
-              <div className="mt-2.5">
-                <button
-                  type="button"
-                  onClick={() => onSelectModel(bestOverallForGpu.model)}
-                  className="truncate text-left font-display text-base font-bold text-slate-950 transition hover:text-teal-600 dark:text-white dark:hover:text-teal-400"
-                >
-                  {bestOverallForGpu.model.name}
-                </button>
-
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                  Top reasoning &amp; code balance within {selectedGpu.shortLabel} VRAM.
-                </p>
-
-                {/* VRAM Gauge */}
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs font-mono-num">
-                    <span className="text-slate-700 dark:text-slate-300">
-                      {bestOverallForGpu.vram.totalVramGb} GB / {selectedGpu.vramGb} GB
-                    </span>
-                    <span className="font-semibold text-teal-600 dark:text-teal-400">
-                      +{bestOverallForGpu.vram.headroomGb} GB headroom
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full bg-teal-500 rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round((bestOverallForGpu.vram.totalVramGb / selectedGpu.vramGb) * 100)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Metrics */}
-                <div className="mt-3 flex items-center justify-between font-mono-num text-xs">
-                  <span className="font-bold text-cyan-600 dark:text-cyan-400">
-                    Code {bestOverallForGpu.model.codingScore} · Intel {bestOverallForGpu.model.intelligenceScore}
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {bestOverallForGpu.vram.estTokensPerSec ? `~${bestOverallForGpu.vram.estTokensPerSec} tok/s` : 'Bandwidth bound'}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 text-xs text-slate-400">No model fits current filter</div>
             )}
           </div>
-
-          {bestOverallForGpu && onToggleCompare && (
-            <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+          {bestOverallForGpu ? (
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => onSelectModel(bestOverallForGpu.model)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-teal-600 dark:text-slate-400 dark:hover:text-teal-400"
+                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
               >
-                <span>View Details</span>
-                <ArrowRight className="h-3 w-3" />
+                {bestOverallForGpu.model.name}
               </button>
-              <button
-                type="button"
-                onClick={() => onToggleCompare(bestOverallForGpu.model.id)}
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition ${
-                  selectedCompareIds.includes(bestOverallForGpu.model.id)
-                    ? 'bg-teal-500 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {selectedCompareIds.includes(bestOverallForGpu.model.id) ? (
-                  <>
-                    <Check className="h-3 w-3" />
-                    <span>Selected</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-3 w-3" />
-                    <span>Compare</span>
-                  </>
-                )}
-              </button>
+              <span className="shrink-0 font-mono-num text-xs text-slate-600 dark:text-slate-400">
+                {bestOverallForGpu.vram.totalVramGb}G
+              </span>
             </div>
+          ) : (
+            <span className="text-xs text-slate-600 dark:text-slate-400">No native fit</span>
           )}
         </div>
 
-        {/* Card 2: Best VRAM Efficiency or Top Local Coder */}
-        <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition-all hover:border-cyan-500/50 hover:shadow-md dark:border-slate-800 dark:bg-[#11151f]">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-cyan-600 uppercase dark:text-cyan-400">
-                {showEfficiencyTile ? `Best VRAM Efficiency (${selectedGpu.shortLabel})` : `Top Local Coder (${selectedGpu.shortLabel})`}
+        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
+              {showEfficiencyTile ? (
+                <Sparkles className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
+              ) : (
+                <Code2 className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
+              )}
+              {showEfficiencyTile ? "Best Efficiency" : "Top Local Coder"}
+            </span>
+            {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu) && (
+              <span className="font-mono-num text-[11px] font-bold text-teal-800 dark:text-teal-400">
+                {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.model.codingScore}/100
               </span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
-                {showEfficiencyTile ? <Sparkles className="h-3.5 w-3.5" /> : <Code2 className="h-3.5 w-3.5" />}
-              </span>
-            </div>
-
-            {showEfficiencyTile && bestEfficiencyForGpu ? (
-              <div className="mt-2.5">
-                <button
-                  type="button"
-                  onClick={() => onSelectModel(bestEfficiencyForGpu.model)}
-                  className="truncate text-left font-display text-base font-bold text-slate-950 transition hover:text-cyan-600 dark:text-white dark:hover:text-cyan-400"
-                >
-                  {bestEfficiencyForGpu.model.name}
-                </button>
-
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                  Highest coding capability per GB of memory footprint.
-                </p>
-
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs font-mono-num">
-                    <span className="text-slate-700 dark:text-slate-300">
-                      {bestEfficiencyForGpu.vram.totalVramGb} GB used
-                    </span>
-                    <span className="font-semibold text-cyan-600 dark:text-cyan-400">
-                      {(bestEfficiencyForGpu.model.codingScore / bestEfficiencyForGpu.vram.totalVramGb).toFixed(1)} pts/GB
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full bg-cyan-500 rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round((bestEfficiencyForGpu.vram.totalVramGb / selectedGpu.vramGb) * 100)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between font-mono-num text-xs">
-                  <span className="font-bold text-cyan-700 dark:text-cyan-300">
-                    Score: {bestEfficiencyForGpu.model.codingScore}/100
-                  </span>
-                  <span className="text-slate-500 dark:text-slate-400">
-                    +{bestEfficiencyForGpu.vram.headroomGb}G free
-                  </span>
-                </div>
-              </div>
-            ) : bestCoderForGpu ? (
-              <div className="mt-2.5">
-                <button
-                  type="button"
-                  onClick={() => onSelectModel(bestCoderForGpu.model)}
-                  className="truncate text-left font-display text-base font-bold text-slate-950 transition hover:text-cyan-600 dark:text-white dark:hover:text-cyan-400"
-                >
-                  {bestCoderForGpu.model.name}
-                </button>
-
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                  Highest absolute coding benchmark score that fits completely.
-                </p>
-
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs font-mono-num">
-                    <span className="text-slate-700 dark:text-slate-300">
-                      {bestCoderForGpu.vram.totalVramGb} GB / {selectedGpu.vramGb} GB
-                    </span>
-                    <span className="font-semibold text-cyan-600 dark:text-cyan-400">
-                      Score: {bestCoderForGpu.model.codingScore}/100
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full bg-cyan-500 rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round((bestCoderForGpu.vram.totalVramGb / selectedGpu.vramGb) * 100)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between font-mono-num text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {bestCoderForGpu.model.architecture} ({bestCoderForGpu.model.activeParamsB}B act)
-                  </span>
-                  <span className="font-semibold text-teal-600 dark:text-teal-400">
-                    +{bestCoderForGpu.vram.headroomGb} GB headroom
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 text-xs text-slate-400">Try larger GPU or lower quant</div>
             )}
           </div>
-
-          {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu) && onToggleCompare && (
-            <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+          {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu) ? (
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() =>
-                  onSelectModel(
-                    (showEfficiencyTile ? bestEfficiencyForGpu! : bestCoderForGpu!).model
-                  )
+                  onSelectModel((showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.model)
                 }
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-cyan-600 dark:text-slate-400 dark:hover:text-cyan-400"
+                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
               >
-                <span>View Details</span>
-                <ArrowRight className="h-3 w-3" />
+                {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.model.name}
               </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onToggleCompare(
-                    (showEfficiencyTile ? bestEfficiencyForGpu! : bestCoderForGpu!).model.id
-                  )
-                }
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition ${
-                  selectedCompareIds.includes(
-                    (showEfficiencyTile ? bestEfficiencyForGpu! : bestCoderForGpu!).model.id
-                  )
-                    ? 'bg-cyan-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {selectedCompareIds.includes(
-                  (showEfficiencyTile ? bestEfficiencyForGpu! : bestCoderForGpu!).model.id
-                ) ? (
-                  <>
-                    <Check className="h-3 w-3" />
-                    <span>Selected</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-3 w-3" />
-                    <span>Compare</span>
-                  </>
-                )}
-              </button>
+              <span className="shrink-0 font-mono-num text-xs text-slate-600 dark:text-slate-400">
+                {(showEfficiencyTile ? bestEfficiencyForGpu : bestCoderForGpu)!.vram.totalVramGb}G
+              </span>
             </div>
+          ) : (
+            <span className="text-xs text-slate-600 dark:text-slate-400">—</span>
           )}
         </div>
 
-        {/* Card 3: Fastest on Selected GPU */}
-        <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition-all hover:border-amber-500/50 hover:shadow-md dark:border-slate-800 dark:bg-[#11151f]">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-amber-600 uppercase dark:text-amber-400">
-                Fastest Model ({selectedGpu.shortLabel})
+        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-amber-800 uppercase dark:text-amber-400">
+              <Zap className="h-3.5 w-3.5" />
+              Fastest Local Gen
+            </span>
+            {fastestFitting?.vram.estTokensPerSec && (
+              <span className="font-mono-num text-[11px] font-bold text-amber-800 dark:text-amber-400">
+                ~{fastestFitting.vram.estTokensPerSec} tok/s
               </span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                <Zap className="h-3.5 w-3.5" />
-              </span>
-            </div>
-
-            {fastestFitting ? (
-              <div className="mt-2.5">
-                <button
-                  type="button"
-                  onClick={() => onSelectModel(fastestFitting.model)}
-                  className="truncate text-left font-display text-base font-bold text-slate-950 transition hover:text-amber-600 dark:text-white dark:hover:text-amber-400"
-                >
-                  {fastestFitting.model.name}
-                </button>
-
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                  Peak tokens/sec decode throughput on this hardware bus.
-                </p>
-
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs font-mono-num">
-                    <span className="text-slate-700 dark:text-slate-300">
-                      {fastestFitting.vram.totalVramGb} GB footprint
-                    </span>
-                    <span className="font-bold text-amber-600 dark:text-amber-400">
-                      ~{fastestFitting.vram.estTokensPerSec} tok/s
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full bg-amber-500 rounded-full transition-all"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round((fastestFitting.vram.totalVramGb / selectedGpu.vramGb) * 100)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between font-mono-num text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {fastestFitting.model.activeParamsB}B active params
-                  </span>
-                  <span className="font-semibold text-slate-900 dark:text-white">
-                    Code {fastestFitting.model.codingScore}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 text-xs text-slate-400">Exceeds memory ceiling</div>
             )}
           </div>
-
-          {fastestFitting && onToggleCompare && (
-            <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+          {fastestFitting ? (
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => onSelectModel(fastestFitting.model)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400"
+                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
               >
-                <span>View Details</span>
-                <ArrowRight className="h-3 w-3" />
+                {fastestFitting.model.name}
               </button>
-              <button
-                type="button"
-                onClick={() => onToggleCompare(fastestFitting.model.id)}
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition ${
-                  selectedCompareIds.includes(fastestFitting.model.id)
-                    ? 'bg-amber-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {selectedCompareIds.includes(fastestFitting.model.id) ? (
-                  <>
-                    <Check className="h-3 w-3" />
-                    <span>Selected</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-3 w-3" />
-                    <span>Compare</span>
-                  </>
-                )}
-              </button>
+              <span className="shrink-0 font-mono-num text-xs text-slate-600 dark:text-slate-400">
+                {fastestFitting.vram.totalVramGb}G
+              </span>
             </div>
+          ) : (
+            <span className="text-xs text-slate-600 dark:text-slate-400">—</span>
           )}
         </div>
 
-        {/* Card 4: Tier Ceiling (Reasoning Target) */}
-        <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition-all hover:border-indigo-500/50 hover:shadow-md dark:border-slate-800 dark:bg-[#11151f]">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400">
-                Tier Ceiling (Reasoning)
+        <div className="flex flex-col justify-between gap-1 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
+              <Brain className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300" />
+              Tier Ceiling (AA v5)
+            </span>
+            {topIntelOverall && (
+              <span
+                className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] font-semibold ${
+                  topIntelOverall.vram.isRunnable
+                    ? "bg-teal-700/10 text-teal-800 dark:bg-teal-400/15 dark:text-teal-300"
+                    : "bg-rose-700/10 text-rose-800 dark:bg-rose-400/15 dark:text-rose-300"
+                }`}
+              >
+                {topIntelOverall.vram.isRunnable
+                  ? `Fits ${selectedGpu.shortLabel}`
+                  : `Needs ${topIntelOverall.vram.minTierLabel}`}
               </span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                <Brain className="h-3.5 w-3.5" />
-              </span>
-            </div>
-
-            {topIntelOverall ? (
-              <div className="mt-2.5">
-                <button
-                  type="button"
-                  onClick={() => onSelectModel(topIntelOverall.model)}
-                  className="truncate text-left font-display text-base font-bold text-slate-950 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"
-                >
-                  {topIntelOverall.model.name}
-                </button>
-
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                  Global reasoning benchmark ceiling in the open-weights catalog.
-                </p>
-
-                {/* Status Indicator: accurately communicates runnable vs non-runnable on current hardware */}
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs font-mono-num">
-                    {topIntelOverall.vram.isRunnable ? (
-                      <span className="font-semibold text-teal-700 dark:text-teal-400">
-                        +{topIntelOverall.vram.headroomGb} GB headroom
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400">
-                        <AlertTriangle className="h-3 w-3" />
-                        Requires {topIntelOverall.vram.minTierLabel}+
-                      </span>
-                    )}
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                      Intel: {topIntelOverall.model.intelligenceScore}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div
-                      className="h-full bg-indigo-500 rounded-full transition-all"
-                      style={{
-                        width: topIntelOverall.vram.isRunnable
-                          ? `${Math.min(
-                              100,
-                              Math.round((topIntelOverall.vram.totalVramGb / selectedGpu.vramGb) * 100)
-                            )}%`
-                          : '100%',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between font-mono-num text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {topIntelOverall.vram.totalVramGb} GB footprint
-                  </span>
-                  {topIntelOverall.vram.isRunnable ? (
-                    <span className="rounded bg-teal-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-teal-300">
-                      Fits {selectedGpu.shortLabel}
-                    </span>
-                  ) : (
-                    <span className="rounded bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
-                      Exceeds {selectedGpu.shortLabel}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 text-xs text-slate-400">—</div>
             )}
           </div>
-
-          {topIntelOverall && onToggleCompare && (
-            <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+          {topIntelOverall ? (
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => onSelectModel(topIntelOverall.model)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400"
+                className="truncate text-left font-display text-sm font-bold text-slate-950 transition hover:text-teal-700 dark:text-white dark:hover:text-teal-400"
               >
-                <span>View Details</span>
-                <ArrowRight className="h-3 w-3" />
+                {topIntelOverall.model.name}
               </button>
-              <button
-                type="button"
-                onClick={() => onToggleCompare(topIntelOverall.model.id)}
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition ${
-                  selectedCompareIds.includes(topIntelOverall.model.id)
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                }`}
-              >
-                {selectedCompareIds.includes(topIntelOverall.model.id) ? (
-                  <>
-                    <Check className="h-3 w-3" />
-                    <span>Selected</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-3 w-3" />
-                    <span>Compare</span>
-                  </>
-                )}
-              </button>
+              <span className="shrink-0 font-mono-num text-xs font-bold text-slate-800 dark:text-slate-200">
+                {topIntelOverall.model.intelligenceScore}/{FRONTIER_BASELINE.intelligenceScore}
+              </span>
             </div>
+          ) : (
+            <span className="text-xs text-slate-600 dark:text-slate-400">—</span>
           )}
         </div>
       </div>
 
-      {/* Main Workbench Data Visualization Workbench */}
+      {/* Main Workbench Data Visualization */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-[#11151f]">
         {/* Navigation Tabs Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/60 px-5 py-3 dark:border-slate-800/80 dark:bg-[#0c0f16]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 bg-slate-50/60 px-4 py-2.5 sm:px-5 dark:border-slate-800/80 dark:bg-[#0c0f16]">
           <div className="flex flex-wrap items-center gap-1.5" role="tablist">
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'scatter'}
-              onClick={() => setActiveTab('scatter')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'scatter'
-                  ? 'bg-teal-600 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                  : 'bg-white/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+              aria-selected={activeTab === "scatter"}
+              onClick={() => setActiveTab("scatter")}
+              className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                activeTab === "scatter"
+                  ? "bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950"
+                  : "bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
@@ -929,12 +611,12 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'dual-bars'}
-              onClick={() => setActiveTab('dual-bars')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'dual-bars'
-                  ? 'bg-teal-600 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                  : 'bg-white/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+              aria-selected={activeTab === "dual-bars"}
+              onClick={() => setActiveTab("dual-bars")}
+              className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                activeTab === "dual-bars"
+                  ? "bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950"
+                  : "bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
@@ -943,12 +625,12 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'vram-stack'}
-              onClick={() => setActiveTab('vram-stack')}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'vram-stack'
-                  ? 'bg-teal-600 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                  : 'bg-white/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+              aria-selected={activeTab === "vram-stack"}
+              onClick={() => setActiveTab("vram-stack")}
+              className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                activeTab === "vram-stack"
+                  ? "bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950"
+                  : "bg-white/80 text-slate-700 hover:bg-slate-200/70 hover:text-slate-950 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -956,56 +638,55 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
             </button>
           </div>
 
-          {/* Metric Selector Toggle */}
-          <div className="flex items-center gap-1 rounded-xl border border-slate-200/80 bg-white/70 p-1 dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="flex items-center gap-1 rounded-xl border border-slate-200/80 bg-white/80 p-1 dark:border-slate-800 dark:bg-slate-900/80">
             <button
               type="button"
-              onClick={() => setYMetric('coding')}
+              onClick={() => setYMetric("coding")}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                yMetric === 'coding'
-                  ? 'bg-cyan-600 font-semibold text-white shadow-2xs dark:bg-cyan-500 dark:text-slate-950'
-                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                yMetric === "coding"
+                  ? "bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950"
+                  : "text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
               }`}
             >
               Coding Score
             </button>
             <button
               type="button"
-              onClick={() => setYMetric('intelligence')}
+              onClick={() => setYMetric("intelligence")}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                yMetric === 'intelligence'
-                  ? 'bg-indigo-600 font-semibold text-white shadow-2xs dark:bg-indigo-500 dark:text-slate-950'
-                  : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                yMetric === "intelligence"
+                  ? "bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950"
+                  : "text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
               }`}
             >
-              Intelligence Score
+              Intelligence (AA v5)
             </button>
           </div>
         </div>
 
         {/* Universal Mobile-Friendly Hardware Fit & Architecture Filter Bar (applies to all 3 chart views) */}
-        <div className="flex flex-col gap-2.5 border-b border-slate-200/70 bg-slate-50/40 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 dark:border-slate-800/70 dark:bg-[#0e121b]">
+        <div className="flex flex-col gap-2 border-b border-slate-200/70 bg-slate-50/40 px-4 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 dark:border-slate-800/70 dark:bg-[#0e121b]">
           {/* Primary Hardware Fit Segmented Control */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+            <span className="mr-1 text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
               Show:
             </span>
             <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl border border-slate-200/90 bg-white p-1 sm:flex sm:flex-initial dark:border-slate-800 dark:bg-slate-900">
               <button
                 type="button"
                 onClick={() => setFitFilter('runnable-only')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   effectiveFitFilter === 'runnable-only'
-                    ? 'bg-teal-600 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    ? 'bg-teal-700 text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`}
               >
                 <span>Fits {selectedGpu.shortLabel}</span>
                 <span
-                  className={`rounded px-1.5 py-0.2 font-mono-num text-[10px] ${
+                  className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
                     effectiveFitFilter === 'runnable-only'
-                      ? 'bg-white/20 text-white dark:bg-slate-950/20 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                      ? 'bg-teal-900/50 text-white dark:bg-slate-950/20 dark:text-slate-950'
+                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
                   {fittingModels.length}
@@ -1015,18 +696,18 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               <button
                 type="button"
                 onClick={() => setFitFilter('with-offload')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   effectiveFitFilter === 'with-offload'
-                    ? 'bg-indigo-600 text-white shadow-2xs dark:bg-indigo-500 dark:text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    ? 'bg-slate-950 text-white shadow-2xs dark:bg-white dark:text-slate-950'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`}
               >
                 <span>+ Offload</span>
                 <span
-                  className={`rounded px-1.5 py-0.2 font-mono-num text-[10px] ${
+                  className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
                     effectiveFitFilter === 'with-offload'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                      ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
+                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
                   {runnableWithOffloadModels.length}
@@ -1036,24 +717,29 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               <button
                 type="button"
                 onClick={() => setFitFilter('all')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                   effectiveFitFilter === 'all'
-                    ? 'bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-950'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                    ? 'bg-slate-950 text-white shadow-2xs dark:bg-white dark:text-slate-950'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`}
               >
                 <span>All Models</span>
                 <span
-                  className={`rounded px-1.5 py-0.2 font-mono-num text-[10px] ${
+                  className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
                     effectiveFitFilter === 'all'
                       ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                      : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
                   {items.length}
                 </span>
               </button>
             </div>
+            {effectiveFitFilter !== fitFilter && (
+              <span className="rounded-md bg-amber-700/10 px-2 py-1 text-[11px] font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-300">
+                0 native fits in this weight tier — expanded automatically
+              </span>
+            )}
           </div>
 
           {/* Secondary Architecture & Axis Zoom Controls */}
@@ -1156,12 +842,15 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
               </span>
             </div>
 
-            {/* Scatter Canvas Container */}
+            {/* Scatter Canvas Container (flush surface inside card — no nested card border) */}
             <div
               onMouseLeave={() => scheduleHoverClear(180)}
               onMouseEnter={cancelHoverClear}
-              onClick={() => setHoveredId(null)}
-              className="relative flex h-[380px] w-full flex-col justify-between rounded-2xl border border-slate-200/90 bg-[#f8fafc] pt-7 pr-3 pb-4 pl-9 select-none sm:h-[480px] sm:pr-4 sm:pl-12 dark:border-slate-800/90 dark:bg-[#090c13]"
+              onClick={() => {
+                setPinnedId(null);
+                setHoveredId(null);
+              }}
+              className="relative flex h-[340px] w-full flex-col justify-between rounded-xl bg-[#f8fafc] pt-7 pr-3 pb-3 pl-9 select-none sm:h-[395px] sm:pr-4 sm:pl-12 dark:bg-[#090c13]"
             >
               <div className="relative mb-6 flex-1 w-full sm:mb-7">
                 {/* Runnable Hardware Zone Shading */}
@@ -1235,19 +924,19 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                       style={{ left: `${left}%` }}
                     >
                       <span
-                        className={`absolute -top-5 -translate-x-1/2 rounded-md px-1.5 py-0.5 font-mono-num text-[9px] whitespace-nowrap sm:text-[10px] ${
+                        className={`absolute -top-5 -translate-x-1/2 rounded-md px-1.5 py-0.5 font-mono-num text-[11px] whitespace-nowrap ${
                           isSelected
-                            ? 'bg-teal-600 font-bold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-                            : 'text-slate-500 dark:text-slate-400'
+                            ? 'bg-teal-700 font-bold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+                            : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {isSelected ? `RIG ${topTierLabel}` : topTierLabel}
                       </span>
                       <span
-                        className={`absolute -bottom-5 -translate-x-1/2 font-mono-num text-[9px] whitespace-nowrap transition-colors sm:text-[10px] ${
+                        className={`absolute -bottom-5 -translate-x-1/2 font-mono-num text-[11px] whitespace-nowrap transition-colors ${
                           isSelected
-                            ? 'font-bold text-teal-600 dark:text-teal-400'
-                            : 'text-slate-500 dark:text-slate-400'
+                            ? 'font-bold text-teal-800 dark:text-teal-400'
+                            : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {bottomTierLabel}
@@ -1337,10 +1026,11 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                         onBlur={() => scheduleHoverClear(150)}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (isMobile && hoveredId !== model.id) {
-                            activateHover(model.id);
-                          } else {
+                          if (pinnedId === model.id) {
                             onSelectModel(model);
+                          } else {
+                            setPinnedId(model.id);
+                            activateHover(model.id);
                           }
                         }}
                         aria-label={`${model.name}: ${score} score, ${vram.totalVramGb} GB VRAM (${vram.fitLabel})`}
@@ -1349,18 +1039,18 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                         <span
                           className={`block rounded-full border-2 transition-transform duration-150 ${
                             isPareto ? 'h-4 w-4' : 'h-3.5 w-3.5'
-                          } ${isHovered ? 'scale-125' : 'group-hover:scale-125'} ${dotRingClass}`}
+                          } ${isHovered || pinnedId === model.id ? 'scale-125' : 'group-hover:scale-125'} ${dotRingClass}`}
                           style={{ backgroundColor: dotBg }}
                         />
 
-                        {(isLabeled || isHovered || isCompared) && (
+                        {(isLabeled || isHovered || pinnedId === model.id || isCompared) && (
                           <span
-                            className={`pointer-events-none absolute ${layout.offsetClass} ${alignClass} rounded-md px-1.5 py-0.5 text-[9px] font-semibold whitespace-nowrap transition-all sm:px-2 sm:text-[10px] ${
-                              isHovered
+                            className={`pointer-events-none absolute ${layout.offsetClass} ${alignClass} rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-all sm:px-2 ${
+                              isHovered || pinnedId === model.id
                                 ? 'z-40 bg-slate-950 text-white shadow-lg ring-1 ring-slate-800 dark:bg-white dark:text-slate-950'
                                 : isCompared
-                                ? 'z-30 bg-cyan-600 text-white shadow-md'
-                                : 'z-20 bg-white/95 text-slate-800 shadow-2xs ring-1 ring-slate-200/90 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700/80'
+                                ? 'z-30 bg-teal-700 text-white shadow-md dark:bg-teal-500 dark:text-slate-950'
+                                : 'z-20 bg-white/95 text-slate-900 shadow-2xs ring-1 ring-slate-200/90 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700/80'
                             }`}
                           >
                             {getShortChartLabel(model.name)}
@@ -1370,259 +1060,131 @@ export const BenchmarkCharts: React.FC<BenchmarkChartsProps> = ({
                     </div>
                   );
                 })}
-
-                {/* Rich Floating Telemetry Card on Hover (Desktop >= 640px) */}
-                {hoveredItem &&
-                  (() => {
-                    const hoveredX = scatterData.xPct(hoveredItem.vram.totalVramGb);
-                    const placeCardLeft = hoveredX > 52;
-                    return (
-                      <div
-                        onMouseEnter={cancelHoverClear}
-                        onClick={(e) => e.stopPropagation()}
-                        className={`pointer-events-auto absolute bottom-3 hidden sm:block ${
-                          placeCardLeft ? 'left-3' : 'right-3'
-                        } animate-fade-in z-50 w-80 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xl backdrop-blur-md dark:border-slate-700 dark:bg-[#121622]/95`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ backgroundColor: hoveredItem.model.creatorColor }}
-                              />
-                              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                                {hoveredItem.model.creator}
-                              </span>
-                            </div>
-                            <h4 className="font-display line-clamp-1 text-sm font-bold text-slate-950 dark:text-white">
-                              {hoveredItem.model.name}
-                            </h4>
-                          </div>
-
-                          <CompatibilityBadge
-                            status={hoveredItem.vram.fitStatus}
-                            label={hoveredItem.vram.fitLabel}
-                            size="xs"
-                          />
-                        </div>
-
-                        {/* Quick Specs Strip */}
-                        <div className="mt-2.5 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                          <span>{formatParamsB(hoveredItem.model.totalParamsB)}</span>
-                          {hoveredItem.model.architecture === 'MoE' && (
-                            <span>({hoveredItem.model.activeParamsB}B act)</span>
-                          )}
-                          <span>·</span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300">
-                            {hoveredItem.model.architecture}
-                          </span>
-                          <span>·</span>
-                          <span className="uppercase">{selectedQuant}</span>
-                        </div>
-
-                        {/* 3 Metric Grid */}
-                        <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-50 p-2 font-mono-num text-xs dark:bg-slate-900/80">
-                          <div>
-                            <div className="text-[10px] text-slate-400">Coding</div>
-                            <div className="font-bold text-cyan-600 dark:text-cyan-400">
-                              {hoveredItem.model.codingScore}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[10px] text-slate-400">Intel (AA)</div>
-                            <div className="font-bold text-indigo-600 dark:text-indigo-400">
-                              {hoveredItem.model.intelligenceScore}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[10px] text-slate-400">Total VRAM</div>
-                            <div className="font-bold text-slate-900 dark:text-white">
-                              {hoveredItem.vram.totalVramGb}G
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* VRAM Breakdown & Headroom */}
-                        <div className="mt-2.5 space-y-1 font-mono-num text-[11px]">
-                          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-                            <span>Weights + KV + Overhead:</span>
-                            <span>
-                              {hoveredItem.vram.weightsGb}G + {hoveredItem.vram.kvCacheGb}G +{' '}
-                              {hoveredItem.vram.overheadGb}G
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500 dark:text-slate-400">
-                              Available Headroom:
-                            </span>
-                            <span
-                              className={`font-semibold ${
-                                hoveredItem.vram.headroomGb >= 0
-                                  ? 'text-teal-600 dark:text-teal-400'
-                                  : 'text-rose-600 dark:text-rose-400'
-                              }`}
-                            >
-                              {hoveredItem.vram.headroomGb >= 0
-                                ? `+${hoveredItem.vram.headroomGb} GB`
-                                : `${hoveredItem.vram.headroomGb} GB deficit`}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Incompatibility explanation if not comfortable */}
-                        {hoveredItem.vram.incompatibilityReason && (
-                          <p className="mt-2 rounded-lg bg-amber-500/10 p-2 text-[10px] text-amber-800 dark:text-amber-300">
-                            {hoveredItem.vram.incompatibilityReason}
-                          </p>
-                        )}
-
-                        {/* Interactive Action Buttons */}
-                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-                          <button
-                            type="button"
-                            onClick={() => onSelectModel(hoveredItem.model)}
-                            className="text-[11px] font-semibold text-teal-600 hover:underline dark:text-teal-400"
-                          >
-                            Inspect Model Details →
-                          </button>
-
-                          {onToggleCompare && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleCompare(hoveredItem.model.id);
-                              }}
-                              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium transition ${
-                                selectedCompareIds.includes(hoveredItem.model.id)
-                                  ? 'bg-teal-500 text-white'
-                                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                              }`}
-                            >
-                              {selectedCompareIds.includes(hoveredItem.model.id) ? (
-                                <>
-                                  <Check className="h-3 w-3" />
-                                  <span>Compared</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Plus className="h-3 w-3" />
-                                  <span>+ Compare</span>
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })()}
               </div>
 
               {/* X Axis Description */}
-              <div className="text-center font-mono-num text-[10px] text-slate-500 sm:text-[11px] dark:text-slate-400">
+              <div className="text-center font-mono-num text-[11px] text-slate-600 dark:text-slate-400">
                 Required Memory Footprint (Weights + KV Cache + Overhead in GB · Log Scale)
               </div>
             </div>
 
-            {/* Mobile Docked Telemetry Card Below Chart (< 640px) so it never covers plotted dots */}
+            {/* Unified Docked Telemetry Inspector Bar Below Chart (Desktop & Mobile — never covers plotted dots) */}
             {hoveredItem ? (
-              <div className="animate-fade-in mt-3 rounded-2xl border border-teal-500/30 bg-slate-50/90 p-3.5 shadow-sm sm:hidden dark:border-teal-500/25 dark:bg-[#141926]">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-1.5">
+              <div className="animate-fade-in mt-3 rounded-xl border border-teal-700/25 bg-slate-50/90 p-3.5 dark:border-teal-500/25 dark:bg-[#141926]">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className="h-2 w-2 rounded-full"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: hoveredItem.model.creatorColor }}
                       />
-                      <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                      <h4 className="font-display truncate text-sm font-bold text-slate-950 dark:text-white">
+                        {hoveredItem.model.name}
+                      </h4>
+                      <CompatibilityBadge
+                        status={hoveredItem.vram.fitStatus}
+                        label={hoveredItem.vram.fitLabel}
+                        size="xs"
+                      />
+                      {pinnedId === hoveredItem.model.id && (
+                        <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          Pinned
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-num text-xs text-slate-600 dark:text-slate-300">
+                      <span>
                         {hoveredItem.model.creator} · {formatParamsB(hoveredItem.model.totalParamsB)}
                         {hoveredItem.model.architecture === 'MoE'
                           ? ` (${hoveredItem.model.activeParamsB}B act)`
                           : ''}
                       </span>
+                      <span>
+                        Coding:{' '}
+                        <strong className="text-slate-950 dark:text-white">
+                          {hoveredItem.model.codingScore}/100
+                        </strong>
+                      </span>
+                      <span>
+                        Intel (AA v5):{' '}
+                        <strong className="text-slate-950 dark:text-white">
+                          {hoveredItem.model.intelligenceScore}/{FRONTIER_BASELINE.intelligenceScore}
+                        </strong>
+                      </span>
+                      <span>
+                        VRAM:{' '}
+                        <strong className="text-slate-950 dark:text-white">
+                          {hoveredItem.vram.totalVramGb} GB
+                        </strong>{' '}
+                        ({hoveredItem.vram.weightsGb}G wt + {hoveredItem.vram.kvCacheGb}G kv +{' '}
+                        {hoveredItem.vram.overheadGb}G ovh)
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          hoveredItem.vram.headroomGb >= 0
+                            ? 'text-teal-800 dark:text-teal-400'
+                            : 'text-rose-700 dark:text-rose-400'
+                        }`}
+                      >
+                        {hoveredItem.vram.headroomGb >= 0
+                          ? `+${hoveredItem.vram.headroomGb} GB free`
+                          : `${hoveredItem.vram.headroomGb} GB deficit`}
+                      </span>
                     </div>
-                    <h4 className="font-display text-sm font-bold text-slate-950 dark:text-white">
-                      {hoveredItem.model.name}
-                    </h4>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <CompatibilityBadge
-                      status={hoveredItem.vram.fitStatus}
-                      label={hoveredItem.vram.fitLabel}
-                      size="xs"
-                    />
+                  <div className="flex shrink-0 items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setHoveredId(null)}
+                      onClick={() => onSelectModel(hoveredItem.model)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                    >
+                      <span>Inspect Details</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+
+                    {onToggleCompare && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleCompare(hoveredItem.model.id)}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                          selectedCompareIds.includes(hoveredItem.model.id)
+                            ? 'bg-slate-950 text-white dark:bg-white dark:text-slate-950'
+                            : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {selectedCompareIds.includes(hoveredItem.model.id) ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" />
+                            <span>Compared</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Compare</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPinnedId(null);
+                        setHoveredId(null);
+                      }}
                       aria-label="Close model preview"
-                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                      className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200/70 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-
-                <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl bg-white p-2 font-mono-num text-xs dark:bg-slate-900/90">
-                  <div>
-                    <div className="text-[10px] text-slate-400">Coding</div>
-                    <div className="font-bold text-cyan-600 dark:text-cyan-400">
-                      {hoveredItem.model.codingScore}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-slate-400">Intel (AA)</div>
-                    <div className="font-bold text-indigo-600 dark:text-indigo-400">
-                      {hoveredItem.model.intelligenceScore}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-slate-400">VRAM ({selectedQuant.toUpperCase()})</div>
-                    <div className="font-bold text-slate-900 dark:text-white">
-                      {hoveredItem.vram.totalVramGb} GB
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 flex items-center justify-between gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectModel(hoveredItem.model)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950"
-                  >
-                    <span>Inspect Details</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
-
-                  {onToggleCompare && (
-                    <button
-                      type="button"
-                      onClick={() => onToggleCompare(hoveredItem.model.id)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                        selectedCompareIds.includes(hoveredItem.model.id)
-                          ? 'bg-cyan-600 text-white'
-                          : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                      }`}
-                    >
-                      {selectedCompareIds.includes(hoveredItem.model.id) ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>Compared</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>+ Compare</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
               </div>
             ) : (
-              <p className="mt-2 text-center text-[11px] text-slate-400 sm:hidden">
-                Tap any plotted dot to preview VRAM breakdown, or tap twice for full specs.
+              <p className="mt-2 text-center text-xs text-slate-600 dark:text-slate-400">
+                Hover or click any dot to inspect VRAM breakdown — click a pinned dot again for full specs.
               </p>
             )}
           </div>

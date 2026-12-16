@@ -1,34 +1,115 @@
-import React from 'react';
-import { GpuPreset, LocalAIModel, QuantLevelInfo } from '../types/models';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  GpuPreset,
+  INTELLIGENCE_SCORE_SCALE,
+  LocalAIModel,
+  QuantKey,
+  QuantLevelInfo,
+} from '../types/models';
 import { estimateModelVram, getCreatorInitials } from '../utils/vram';
 import { CompatibilityBadge } from './CompatibilityBadge';
-import { ExternalLink, X, Cpu, Check, Copy } from 'lucide-react';
+import { ExternalLink, X, Cpu, Check, Copy, AlertCircle } from 'lucide-react';
 
 interface ModelDetailModalProps {
   model: LocalAIModel | null;
   onClose: () => void;
   selectedGpu: GpuPreset;
+  selectedQuant: QuantKey;
   quantLevels: QuantLevelInfo[];
   contextK: number;
   kvQuantQ8: boolean;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
   model,
   onClose,
   selectedGpu,
+  selectedQuant,
   quantLevels,
   contextK,
   kvQuantQ8,
 }) => {
-  const [copied, setCopied] = React.useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!model) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [model]);
+
+  const activeQuantInfo = useMemo(
+    () => quantLevels.find((q) => q.key === selectedQuant),
+    [quantLevels, selectedQuant]
+  );
+
+  const dynamicRunCommand = useMemo(() => {
+    if (!model) return '';
+    const base = model.runCommand || `ollama run ${model.id.toLowerCase()}`;
+    const isLlamaCpp = /\b(llama-cli|llama-server)\b/i.test(base);
+    const isOllama = /\bollama\b/i.test(base);
+
+    if (isLlamaCpp) {
+      const parts = [base];
+      if (!base.includes('-c ') && !base.includes('--ctx-size')) {
+        parts.push(`-c ${contextK * 1024}`);
+      }
+      if (kvQuantQ8 && !base.includes('-ctk')) {
+        parts.push('-ctk q8_0 -ctv q8_0');
+      }
+      return parts.join(' ');
+    }
+
+    if (isOllama) {
+      const envPrefix = kvQuantQ8 ? 'OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ' : '';
+      return `${envPrefix}${base}`;
+    }
+
+    return base;
+  }, [model, contextK, kvQuantQ8]);
+
   if (!model) return null;
 
-  const handleCopyCommand = () => {
-    const cmd = model.runCommand || `ollama run ${model.id.toLowerCase()}`;
-    navigator.clipboard.writeText(cmd);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(dynamicRunCommand);
+      setCopyState('copied');
+      window.setTimeout(() => setCopyState('idle'), 2000);
+    } catch {
+      setCopyState('error');
+      window.setTimeout(() => setCopyState('idle'), 3000);
+    }
   };
 
   return (
@@ -40,6 +121,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
       aria-labelledby="modal-model-title"
     >
       <div
+        ref={dialogRef}
         className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl locai-scrollbar dark:border-slate-800 dark:bg-[#11151f]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -66,7 +148,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                     : `${model.totalParamsB}B Dense`}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 By <strong className="text-slate-800 dark:text-slate-200">{model.creator}</strong> •{' '}
                 {model.releaseDate} • License:{' '}
                 <strong className="text-slate-800 dark:text-slate-200">{model.license}</strong> • Max Context:{' '}
@@ -78,10 +160,11 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
           </div>
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-xl border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -96,18 +179,36 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-950 px-3.5 py-2.5 text-xs dark:border-slate-800">
-            <code className="truncate font-mono-num text-[11px] text-teal-300">
-              {model.runCommand || `ollama run ${model.id.toLowerCase()}`}
-            </code>
-            <button
-              type="button"
-              onClick={handleCopyCommand}
-              className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-slate-200 transition hover:bg-slate-700 hover:text-white"
-            >
-              {copied ? <Check className="h-3 w-3 text-teal-400" /> : <Copy className="h-3 w-3 text-slate-400" />}
-              <span>{copied ? 'Copied' : 'Copy CLI'}</span>
-            </button>
+          <div className="rounded-xl border border-slate-200/80 bg-slate-950 px-3.5 py-2.5 text-xs dark:border-slate-800">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span className="font-mono-num">
+                Active rig: {activeQuantInfo?.ggufTag ?? selectedQuant.toUpperCase()} · {contextK}K ctx ·{' '}
+                {kvQuantQ8 ? 'Q8 KV' : 'FP16 KV'}
+              </span>
+              {copyState === 'error' && (
+                <span className="inline-flex items-center gap-1 text-rose-400" role="alert">
+                  <AlertCircle className="h-3 w-3" />
+                  Clipboard unavailable — select and copy manually
+                </span>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <code className="overflow-x-auto whitespace-nowrap font-mono-num text-xs text-teal-300 locai-scrollbar">
+                {dynamicRunCommand}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopyCommand}
+                className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 font-mono-num text-[11px] font-semibold text-slate-200 transition hover:bg-slate-700 hover:text-white"
+              >
+                {copyState === 'copied' ? (
+                  <Check className="h-3 w-3 text-teal-400" />
+                ) : (
+                  <Copy className="h-3 w-3 text-slate-400" />
+                )}
+                <span>{copyState === 'copied' ? 'Copied' : 'Copy CLI'}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -115,19 +216,19 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
         <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+              <span className="text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
                 Overall Coding Score
               </span>
-              <span className="font-mono-num text-2xl font-bold text-cyan-600 dark:text-cyan-400">
+              <span className="font-mono-num text-2xl font-bold text-teal-800 dark:text-cyan-300">
                 {model.codingScore}
-                <span className="text-xs font-normal text-slate-400"> / 100</span>
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400"> / 100</span>
               </span>
             </div>
             {model.codingBreakdown && (
               <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200/80 pt-2.5 font-mono-num text-xs dark:border-slate-800">
                 {model.codingBreakdown.liveCodeBench !== undefined && (
                   <div>
-                    <div className="text-[10px] text-slate-400">LiveCodeBench</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">LiveCodeBench</div>
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
                       {model.codingBreakdown.liveCodeBench}%
                     </div>
@@ -135,7 +236,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                 )}
                 {model.codingBreakdown.sweBenchVerified !== undefined && (
                   <div>
-                    <div className="text-[10px] text-slate-400">SWE-bench</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">SWE-bench</div>
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
                       {model.codingBreakdown.sweBenchVerified}%
                     </div>
@@ -143,7 +244,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
                 )}
                 {model.codingBreakdown.aiderPolyglot !== undefined && (
                   <div>
-                    <div className="text-[10px] text-slate-400">Aider Polyglot</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Aider Polyglot</div>
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
                       {model.codingBreakdown.aiderPolyglot}%
                     </div>
@@ -155,89 +256,102 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
 
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/50">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+              <span className="text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-400">
                 Intelligence Score
               </span>
-              <span className="font-mono-num text-2xl font-bold text-indigo-600 dark:text-indigo-400">
+              <span className="font-mono-num text-2xl font-bold text-teal-700 dark:text-teal-400">
                 {model.intelligenceScore}
-                <span className="text-xs font-normal text-slate-400"> (Scale 0–48)</span>
+                <abbr
+                  title={`Artificial Analysis Intelligence Index v5 (Frontier ceiling: ${INTELLIGENCE_SCORE_SCALE})`}
+                  className="text-xs font-normal text-slate-500 no-underline dark:text-slate-400"
+                >
+                  {' '}
+                  / {INTELLIGENCE_SCORE_SCALE}
+                </abbr>
               </span>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-200/80 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
               <span>
-                Recommended GGUF Quant:{' '}
+                Recommended Quant:{' '}
                 <strong className="font-mono-num text-slate-900 dark:text-white">
                   {model.recommendedQuant}
                 </strong>
               </span>
-              <button
-                type="button"
-                onClick={handleCopyCommand}
-                className="inline-flex items-center gap-1 rounded font-semibold text-teal-600 hover:text-teal-700 dark:text-teal-400"
-              >
-                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                <span>{copied ? 'Command Copied' : 'Copy Run Command'}</span>
-              </button>
+              <span className="font-mono-num text-[11px] text-slate-500 dark:text-slate-400">
+                AA Intelligence v5
+              </span>
             </div>
           </div>
         </div>
 
         {/* All-Quantization Matrix */}
         <div className="mt-6">
-          <div className="mb-2.5 flex items-center justify-between">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <h4 className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-slate-900 uppercase dark:text-white">
-              <Cpu className="h-3.5 w-3.5 text-teal-500" />
-              VRAM Footprint by Quantization ({contextK}K Context)
+              <Cpu className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+              VRAM Footprint by Quantization ({contextK}K Context · {kvQuantQ8 ? 'Q8 KV' : 'FP16 KV'})
             </h4>
-            <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-mono-num text-slate-600 dark:text-slate-400">
               Target: {selectedGpu.name} ({selectedGpu.vramGb} GB)
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase dark:bg-slate-900 dark:text-slate-400">
+              <thead className="bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase dark:bg-slate-900 dark:text-slate-400">
                 <tr>
                   <th className="px-3.5 py-2.5">Precision</th>
-                  <th className="px-3 py-2.5">Weights</th>
-                  <th className="px-3 py-2.5">Total VRAM</th>
-                  <th className="px-3 py-2.5">Headroom</th>
-                  <th className="px-3 py-2.5">Code Ret.</th>
+                  <th className="px-3.5 py-2.5">Weights</th>
+                  <th className="px-3.5 py-2.5">Total VRAM</th>
+                  <th className="px-3.5 py-2.5">Headroom</th>
+                  <th className="px-3.5 py-2.5">Code Ret.</th>
                   <th className="px-3.5 py-2.5 text-right">Fit on {selectedGpu.shortLabel}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {quantLevels.map((q) => {
                   const est = estimateModelVram(model, q.key, contextK, kvQuantQ8, selectedGpu);
+                  const isActiveQuant = q.key === selectedQuant;
                   return (
                     <tr
                       key={q.key}
                       className={
-                        q.key === 'q4'
-                          ? 'bg-teal-500/[0.05] dark:bg-teal-500/[0.08]'
+                        isActiveQuant
+                          ? 'bg-teal-500/[0.08] dark:bg-teal-500/[0.12]'
                           : 'bg-white dark:bg-transparent'
                       }
                     >
                       <td className="px-3.5 py-2.5 font-mono-num font-semibold text-slate-900 dark:text-white">
                         {q.ggufTag}
-                        {q.key === 'q4' && (
-                          <span className="ml-1.5 rounded bg-teal-500/15 px-1.5 py-0.5 text-[9px] font-bold text-teal-800 uppercase dark:text-teal-300">
+                        {isActiveQuant && (
+                          <span className="ml-1.5 rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-semibold text-white dark:bg-teal-400 dark:text-slate-950">
+                            Active
+                          </span>
+                        )}
+                        {q.key === 'q4' && !isActiveQuant && (
+                          <span className="ml-1.5 rounded bg-teal-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
                             Sweet Spot
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 font-mono-num text-slate-600 dark:text-slate-300">
+                      <td className="px-3.5 py-2.5 font-mono-num text-slate-700 dark:text-slate-300">
                         {est.weightsGb} GB
                       </td>
-                      <td className="px-3 py-2.5 font-mono-num font-bold text-slate-900 dark:text-white">
+                      <td className="px-3.5 py-2.5 font-mono-num font-bold text-slate-900 dark:text-white">
                         {est.totalVramGb} GB
                       </td>
-                      <td className="px-3 py-2.5 font-mono-num text-slate-600 dark:text-slate-300">
-                        <span className={est.headroomGb >= 0 ? 'text-teal-600 dark:text-teal-400 font-medium' : 'text-rose-500 font-medium'}>
+                      <td className="px-3.5 py-2.5 font-mono-num">
+                        <span
+                          className={
+                            est.headroomGb >= 0
+                              ? 'font-medium text-teal-700 dark:text-teal-400'
+                              : 'font-medium text-rose-700 dark:text-rose-400'
+                          }
+                        >
                           {est.headroomGb >= 0 ? `+${est.headroomGb} GB` : `${est.headroomGb} GB`}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 font-mono-num text-slate-600 dark:text-slate-300">
+                      <td className="px-3.5 py-2.5 font-mono-num text-slate-700 dark:text-slate-300">
                         ~{q.codingRetentionPct}%
                       </td>
                       <td className="px-3.5 py-2.5 text-right font-mono-num">
@@ -259,7 +373,7 @@ export const ModelDetailModal: React.FC<ModelDetailModalProps> = ({
         {/* Reference Links */}
         {model.sources && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
-            <span className="text-slate-500 dark:text-slate-400">Benchmark &amp; Weight Sources:</span>
+            <span className="text-slate-600 dark:text-slate-400">Benchmark &amp; Weight Sources:</span>
             <div className="flex flex-wrap items-center gap-2">
               {model.sources.unsloth && (
                 <a

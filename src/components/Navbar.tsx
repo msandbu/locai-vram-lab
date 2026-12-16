@@ -22,7 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0b0e14]/85 transition-colors">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
         {/* Brand Mark */}
         <a
           href="#/"
@@ -30,28 +30,28 @@ export const Navbar: React.FC<NavbarProps> = ({
             e.preventDefault();
             onNavigate('workbench');
           }}
-          className="group flex items-center gap-3 shrink-0"
+          className="group flex items-center gap-2.5 shrink-0 whitespace-nowrap"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs transition-transform duration-200 group-hover:scale-105 dark:bg-teal-500 dark:text-slate-950">
-            <Cpu className="h-4.5 w-4.5" />
+          <div className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-teal-700 text-white shadow-xs transition-transform duration-200 group-hover:scale-105 dark:bg-teal-500 dark:text-slate-950">
+            <Cpu className="h-4 w-4" />
           </div>
           <div className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <span className="font-display text-base font-bold tracking-tight text-slate-950 dark:text-white">
                 LOCAI
               </span>
-              <span className="rounded-md border border-teal-500/30 bg-teal-500/10 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-teal-700 dark:text-teal-300">
+              <span className="rounded-md border border-teal-700/25 bg-teal-700/10 px-1.5 py-0.5 font-mono-num text-[11px] font-bold text-teal-800 dark:border-teal-400/25 dark:bg-teal-400/10 dark:text-teal-300">
                 VRAM LAB
               </span>
             </div>
-            <span className="hidden text-[10px] text-slate-500 sm:block dark:text-slate-400">
+            <span className="hidden text-[11px] text-slate-600 xl:block dark:text-slate-400">
               Local Model Sizing &amp; Benchmarks
             </span>
           </div>
         </a>
 
         {/* Dynamic Contextual Navigation Links */}
-        <nav aria-label="Main sections" className="hidden items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-1 text-xs font-medium md:flex dark:border-slate-800/80 dark:bg-[#11151f]/80">
+        <nav aria-label="Main sections" className="hidden items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-50/70 p-1 text-xs font-medium md:flex dark:border-slate-800/80 dark:bg-[#11151f]/80">
           {currentPage === 'workbench' ? (
             <>
               <a
@@ -60,9 +60,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   e.preventDefault();
                   onNavigate('workbench', 'visualizer');
                 }}
-                className="rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               >
-                GPU Map &amp; Charts
+                GPU Map
               </a>
               <a
                 href="#models"
@@ -70,10 +70,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   e.preventDefault();
                   onNavigate('workbench', 'models');
                 }}
-                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="whitespace-nowrap flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               >
                 <span>Model Matrix</span>
-                <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                <span className="rounded bg-slate-200/90 px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-300">
                   {modelCount}
                 </span>
               </a>
@@ -83,25 +83,25 @@ export const Navbar: React.FC<NavbarProps> = ({
                   e.preventDefault();
                   onNavigate('workbench', 'bandwidth');
                 }}
-                className="rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
               >
-                Memory Bandwidth
+                Bandwidth
               </a>
-              <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
+              <div className="mx-0.5 h-4 w-px bg-slate-200 dark:bg-slate-800" />
               <button
                 type="button"
                 onClick={() => onNavigate('hosting')}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-700 transition hover:bg-white hover:text-teal-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-teal-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
               >
-                <Server className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                <span>Host LLMs Locally</span>
+                <Server className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
+                <span>Host Locally</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('guide')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-500/20 bg-teal-500/8 px-3 py-1.5 font-semibold text-teal-700 transition hover:bg-teal-500/15 dark:border-teal-400/25 dark:bg-teal-500/10 dark:text-teal-300"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-teal-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
               >
-                <BookOpen className="h-3.5 w-3.5" />
+                <BookOpen className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
                 <span>Guides &amp; FAQ</span>
               </button>
             </>
@@ -110,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('workbench')}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-white hover:text-teal-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-teal-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>GPU Workbench</span>
@@ -118,18 +118,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 aria-current="page"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 font-semibold text-teal-700 shadow-2xs dark:bg-slate-800 dark:text-teal-300"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 font-semibold text-teal-800 shadow-2xs dark:bg-slate-800 dark:text-teal-300"
               >
-                <Server className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                <span>Host LLMs Locally</span>
+                <Server className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
+                <span>Host Locally</span>
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('guide')}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-white hover:text-teal-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-teal-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                <span>Quantization &amp; FAQ</span>
+                <span>Guides &amp; FAQ</span>
               </button>
             </>
           ) : (
@@ -137,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('workbench')}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-white hover:text-teal-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-teal-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>GPU Workbench</span>
@@ -145,17 +145,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('hosting')}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-600 transition hover:bg-white hover:text-teal-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-slate-700 transition hover:bg-white hover:text-teal-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-teal-400"
               >
                 <Server className="h-3.5 w-3.5" />
-                <span>Host LLMs Locally</span>
+                <span>Host Locally</span>
               </button>
               <button
                 type="button"
                 aria-current="page"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 font-semibold text-teal-700 shadow-2xs dark:bg-slate-800 dark:text-teal-300"
+                className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 font-semibold text-teal-800 shadow-2xs dark:bg-slate-800 dark:text-teal-300"
               >
-                <BookOpen className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+                <BookOpen className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
                 <span>Guides &amp; FAQ</span>
               </button>
             </>
@@ -163,16 +163,17 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Search, Feedback & Theme Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onFocusSearch}
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/80 px-3 text-xs text-slate-500 shadow-2xs transition hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#11151f] dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200"
+            aria-label="Quick search models"
+            className="whitespace-nowrap inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/80 px-2.5 text-xs text-slate-600 shadow-2xs transition hover:border-slate-300 hover:text-slate-950 dark:border-slate-800 dark:bg-[#11151f] dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white"
             title="Jump to model search (/)"
           >
-            <Search className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-            <span className="hidden lg:inline">Quick search...</span>
-            <kbd className="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-500 lg:inline-block dark:bg-slate-800 dark:text-slate-400">
+            <Search className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400" />
+            <span className="hidden xl:inline">Search...</span>
+            <kbd className="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-slate-600 xl:inline-block dark:bg-slate-800 dark:text-slate-300">
               /
             </kbd>
           </button>
@@ -180,7 +181,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={onOpenFeedback}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
+            aria-label="Suggest a missing model"
+            className="whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl bg-teal-700 px-3 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
             title="Suggest a new model to add to the benchmark"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
@@ -220,10 +222,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           type="button"
           onClick={() => onNavigate('workbench')}
           aria-current={currentPage === 'workbench' ? 'page' : undefined}
-          className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition ${
             currentPage === 'workbench'
-              ? 'bg-teal-600 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-              : 'text-slate-600 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+              ? 'bg-teal-700 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+              : 'text-slate-700 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
           <Cpu className="h-3.5 w-3.5" />
@@ -257,10 +259,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           type="button"
           onClick={() => onNavigate('hosting')}
           aria-current={currentPage === 'hosting' ? 'page' : undefined}
-          className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition ${
             currentPage === 'hosting'
-              ? 'bg-teal-600 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-              : 'text-slate-600 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+              ? 'bg-teal-700 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+              : 'text-slate-700 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
           <Server className="h-3.5 w-3.5" />
@@ -270,10 +272,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           type="button"
           onClick={() => onNavigate('guide')}
           aria-current={currentPage === 'guide' ? 'page' : undefined}
-          className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
+          className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition ${
             currentPage === 'guide'
-              ? 'bg-teal-600 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
-              : 'text-slate-600 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+              ? 'bg-teal-700 font-semibold text-white shadow-2xs dark:bg-teal-500 dark:text-slate-950'
+              : 'text-slate-700 hover:bg-white hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
           }`}
         >
           <BookOpen className="h-3.5 w-3.5" />

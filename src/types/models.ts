@@ -77,6 +77,9 @@ export const FRONTIER_BASELINE: FrontierBaseline = {
   sourceUrl: 'https://artificialanalysis.ai/models/claude-fable-5-2',
 };
 
+/** Shared Artificial Analysis Intelligence Index v5 ceiling used across all charts, bars, and modals. */
+export const INTELLIGENCE_SCORE_SCALE = FRONTIER_BASELINE.intelligenceScore;
+
 export interface GpuPreset {
   id: string;
   name: string;

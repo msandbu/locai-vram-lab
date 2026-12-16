@@ -17,7 +17,7 @@ import {
 import { estimateModelVram } from './utils/vram';
 import { Navbar } from './components/Navbar';
 import { HardwareBar } from './components/HardwareBar';
-import { BenchmarkCharts, EnrichedModel, FitFilter } from './components/BenchmarkCharts';
+import { ArchFilter, BenchmarkCharts, EnrichedModel, FitFilter } from './components/BenchmarkCharts';
 import { ModelLeaderboard } from './components/ModelLeaderboard';
 import { BandwidthLeaderboard } from './components/BandwidthLeaderboard';
 import { GuidePage } from './components/GuidePage';
@@ -70,7 +70,75 @@ const getInitialPage = (): ActivePage => {
   return 'workbench';
 };
 
+const STORAGE_KEY = 'locai-rig-v1';
+
+interface SavedRigState {
+  gpuId?: string;
+  quant?: QuantKey;
+  contextK?: number;
+  kv8?: boolean;
+  tier?: TierFilter;
+  fit?: FitFilter;
+  arch?: ArchFilter;
+  cmp?: string[];
+}
+
+function readInitialRigState(): SavedRigState {
+  if (typeof window === 'undefined') return {};
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const hasUrl =
+      params.has('gpu') ||
+      params.has('q') ||
+      params.has('ctx') ||
+      params.has('kv8') ||
+      params.has('tier') ||
+      params.has('fit') ||
+      params.has('arch') ||
+      params.has('cmp');
+    if (hasUrl) {
+      const qParam = params.get('q') as QuantKey | null;
+      const tierParam = params.get('tier') as TierFilter | null;
+      const fitParam = params.get('fit') as FitFilter | null;
+      const archParam = params.get('arch') as ArchFilter | null;
+      const ctxNum = Number(params.get('ctx'));
+      return {
+        gpuId: params.get('gpu') ?? undefined,
+        quant:
+          qParam && ['q2', 'q3', 'q4', 'q6', 'q8', 'bf16'].includes(qParam)
+            ? qParam
+            : undefined,
+        contextK: [8, 32, 64, 128].includes(ctxNum) ? ctxNum : undefined,
+        kv8: params.get('kv8') === '1',
+        tier:
+          tierParam && ['all', 'tiny', 'small', 'medium', 'large'].includes(tierParam)
+            ? tierParam
+            : undefined,
+        fit:
+          fitParam && ['runnable-only', 'with-offload', 'all'].includes(fitParam)
+            ? fitParam
+            : undefined,
+        arch:
+          archParam && ['all', 'Dense', 'MoE'].includes(archParam) ? archParam : undefined,
+        cmp: params.get('cmp')
+          ? params
+              .get('cmp')!
+              .split(',')
+              .filter((id) => MODELS.some((m) => m.id === id))
+              .slice(0, 4)
+          : undefined,
+      };
+    }
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as SavedRigState;
+  } catch {
+    // Ignore malformed storage or URL params
+  }
+  return {};
+}
+
 export const App: React.FC = () => {
+  const initialRig = useMemo(() => readInitialRigState(), []);
   const [currentPage, setCurrentPage] = useState<ActivePage>(getInitialPage);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -79,23 +147,31 @@ export const App: React.FC = () => {
     return false;
   });
 
-  const [tierFilter, setTierFilter] = useState<TierFilter>('all');
-  const [fitFilter, setFitFilter] = useState<FitFilter>('runnable-only');
+  const [tierFilter, setTierFilter] = useState<TierFilter>(initialRig.tier ?? 'all');
+  const [fitFilter, setFitFilter] = useState<FitFilter>(initialRig.fit ?? 'runnable-only');
+  const [archFilter, setArchFilter] = useState<ArchFilter>(initialRig.arch ?? 'all');
   const [selectedGpu, setSelectedGpu] = useState<GpuPreset>(
-    () => GPUS.find((g) => g.vramGb === 24) ?? GPUS[0]
+    () =>
+      GPUS.find((g) => g.id === initialRig.gpuId) ??
+      GPUS.find((g) => g.vramGb === 24) ??
+      GPUS[0]
   );
-  const [selectedQuant, setSelectedQuant] = useState<QuantKey>('q4');
-  const [contextK, setContextK] = useState<number>(32);
-  const [kvQuantQ8, setKvQuantQ8] = useState<boolean>(false);
+  const [selectedQuant, setSelectedQuant] = useState<QuantKey>(initialRig.quant ?? 'q4');
+  const [contextK, setContextK] = useState<number>(initialRig.contextK ?? 32);
+  const [kvQuantQ8, setKvQuantQ8] = useState<boolean>(initialRig.kv8 ?? false);
   const [inspectedModel, setInspectedModel] = useState<LocalAIModel | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState<boolean>(false);
   const [suggestedModelName, setSuggestedModelName] = useState<string>('');
 
   // Multi-model side-by-side comparison state
-  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
+  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>(
+    () => initialRig.cmp ?? []
+  );
+  const [compareNotice, setCompareNotice] = useState<string | null>(null);
   const [compareModalOpen, setCompareModalOpen] = useState<boolean>(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const compareNoticeTimerRef = useRef<number | null>(null);
 
   const openFeedbackModal = (prefillName = '') => {
     setSuggestedModelName(prefillName);
@@ -105,14 +181,67 @@ export const App: React.FC = () => {
   const toggleCompare = (modelId: string) => {
     setSelectedCompareIds((prev) => {
       if (prev.includes(modelId)) {
+        setCompareNotice(null);
         return prev.filter((id) => id !== modelId);
       }
       if (prev.length >= 4) {
+        const replaced = MODELS.find((m) => m.id === prev[0])?.name ?? prev[0];
+        setCompareNotice(`Max 4 models — replaced ${replaced}`);
+        if (compareNoticeTimerRef.current) window.clearTimeout(compareNoticeTimerRef.current);
+        compareNoticeTimerRef.current = window.setTimeout(() => setCompareNotice(null), 3500);
         return [...prev.slice(1), modelId];
       }
+      setCompareNotice(null);
       return [...prev, modelId];
     });
   };
+
+  useEffect(() => {
+    return () => {
+      if (compareNoticeTimerRef.current) window.clearTimeout(compareNoticeTimerRef.current);
+    };
+  }, []);
+
+  // Persist rig & compare state to URL query params and localStorage
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const state: SavedRigState = {
+      gpuId: selectedGpu.id,
+      quant: selectedQuant,
+      contextK,
+      kv8: kvQuantQ8,
+      tier: tierFilter,
+      fit: fitFilter,
+      arch: archFilter,
+      cmp: selectedCompareIds,
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const params = new URLSearchParams();
+      if (selectedGpu.id !== 'gpu-24gb') params.set('gpu', selectedGpu.id);
+      if (selectedQuant !== 'q4') params.set('q', selectedQuant);
+      if (contextK !== 32) params.set('ctx', String(contextK));
+      if (kvQuantQ8) params.set('kv8', '1');
+      if (tierFilter !== 'all') params.set('tier', tierFilter);
+      if (fitFilter !== 'runnable-only') params.set('fit', fitFilter);
+      if (archFilter !== 'all') params.set('arch', archFilter);
+      if (selectedCompareIds.length > 0) params.set('cmp', selectedCompareIds.join(','));
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    } catch {
+      // Ignore storage/history restrictions
+    }
+  }, [
+    selectedGpu.id,
+    selectedQuant,
+    contextK,
+    kvQuantQ8,
+    tierFilter,
+    fitFilter,
+    archFilter,
+    selectedCompareIds,
+  ]);
 
   const removeCompareModel = (modelId: string) => {
     setSelectedCompareIds((prev) => prev.filter((id) => id !== modelId));
@@ -259,13 +388,17 @@ export const App: React.FC = () => {
       {currentPage === 'workbench' ? (
         <>
           {/* Silicon Workbench Rig Header with Blueprint Grid */}
-          <section className="bg-workbench-grid relative border-b border-slate-200/80 pt-6 pb-6 dark:border-slate-800/80">
+          <section className="bg-workbench-grid relative border-b border-slate-200/80 pt-3.5 pb-4 dark:border-slate-800/80">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              {/* Hardware Class Selector Chips */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Top Workbench Title + Hardware Class Selector Chips */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <h1 className="font-display text-lg font-bold tracking-tight text-slate-950 sm:text-xl dark:text-white">
+                  Local LLM VRAM Workbench
+                </h1>
+
                 <nav
                   aria-label="Hardware parameter classes"
-                  className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-white/70 p-1 backdrop-blur-sm dark:border-slate-800/80 dark:bg-[#11151f]/80"
+                  className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-white/80 p-1 backdrop-blur-sm dark:border-slate-800/80 dark:bg-[#11151f]/80"
                 >
                   {TIER_TABS.map((tab) => {
                     const active = tierFilter === tab.key;
@@ -279,18 +412,18 @@ export const App: React.FC = () => {
                         type="button"
                         onClick={() => setTierFilter(tab.key)}
                         title={tab.hint}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all duration-150 ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
                           active
                             ? 'bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950'
-                            : 'text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'
+                            : 'text-slate-700 hover:bg-slate-100/80 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white'
                         }`}
                       >
                         <span>{tab.label}</span>
                         <span
-                          className={`rounded px-1.5 py-0.5 font-mono-num text-[10px] ${
+                          className={`rounded px-1.5 py-0.5 font-mono-num text-[11px] ${
                             active
                               ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
-                              : 'bg-slate-200/60 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400'
+                              : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800/80 dark:text-slate-300'
                           }`}
                         >
                           {count}
@@ -299,14 +432,10 @@ export const App: React.FC = () => {
                     );
                   })}
                 </nav>
-
-                <div className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Step 1:</span> Choose Hardware Budget &amp; Precision
-                </div>
               </div>
 
               {/* Rig Configuration Deck */}
-              <div className="mt-4">
+              <div className="mt-3">
                 <HardwareBar
                   gpus={GPUS}
                   selectedGpu={selectedGpu}
@@ -320,7 +449,7 @@ export const App: React.FC = () => {
                   onToggleKvQuant={() => setKvQuantQ8((v) => !v)}
                   fittingCount={fittingCount}
                   totalCount={enrichedItems.length}
-                  onlyFitsGpu={fitFilter === 'runnable-only'}
+                  onlyFitsGpu={fitFilter === 'runnable-only' && fittingCount > 0}
                   onToggleOnlyFitsGpu={() =>
                     setFitFilter((prev) => (prev === 'runnable-only' ? 'all' : 'runnable-only'))
                   }
@@ -331,7 +460,7 @@ export const App: React.FC = () => {
           </section>
 
           {/* Main Workbench Content */}
-          <main className="mx-auto max-w-7xl space-y-12 sm:space-y-14 px-4 py-8 sm:px-6 lg:px-8">
+          <main className="mx-auto max-w-7xl space-y-10 sm:space-y-12 px-4 py-5 sm:px-6 lg:px-8">
             <BenchmarkCharts
               items={enrichedItems}
               selectedGpu={selectedGpu}
@@ -342,6 +471,8 @@ export const App: React.FC = () => {
               onToggleCompare={toggleCompare}
               fitFilter={fitFilter}
               onChangeFitFilter={setFitFilter}
+              archFilter={archFilter}
+              onChangeArchFilter={setArchFilter}
             />
 
             <ModelLeaderboard
@@ -358,9 +489,11 @@ export const App: React.FC = () => {
               onToggleOnlyFitsGpu={() =>
                 setFitFilter((prev) => (prev === 'runnable-only' ? 'all' : 'runnable-only'))
               }
+              archFilter={archFilter}
+              onChangeArchFilter={setArchFilter}
             />
 
-            <BandwidthLeaderboard entries={BANDWIDTH_ENTRIES} />
+            <BandwidthLeaderboard entries={BANDWIDTH_ENTRIES} selectedGpu={selectedGpu} />
           </main>
         </>
       ) : currentPage === 'hosting' ? (
@@ -387,29 +520,38 @@ export const App: React.FC = () => {
       {selectedCompareIds.length > 0 && (
         <aside
           aria-label="Model comparison tray"
-          className="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-[#0d111a]/95 px-4 py-2.5 shadow-2xl backdrop-blur-md animate-fade-in text-white"
+          className="fixed right-3 bottom-4 left-3 z-40 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-700/80 bg-[#0d111a]/95 px-3.5 py-2.5 text-white shadow-2xl backdrop-blur-md animate-fade-in sm:right-auto sm:left-1/2 sm:w-auto sm:max-w-[94vw] sm:-translate-x-1/2 sm:flex-nowrap sm:px-4"
         >
           <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-teal-400" />
-            <span className="text-xs font-semibold">
-              Comparing ({selectedCompareIds.length}/4):
+            <Layers className="h-4 w-4 shrink-0 text-teal-400" />
+            <span className="whitespace-nowrap text-xs font-semibold">
+              Comparing ({selectedCompareIds.length}/4)
             </span>
+            {compareNotice && (
+              <span
+                role="status"
+                className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-200"
+              >
+                {compareNotice}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 max-w-[280px] sm:max-w-md overflow-x-auto no-scrollbar py-0.5">
+          <div className="flex max-w-full items-center gap-1.5 overflow-x-auto py-0.5 no-scrollbar sm:max-w-md">
             {selectedCompareIds.map((id) => {
               const m = MODELS.find((mod) => mod.id === id);
               if (!m) return null;
               return (
                 <span
                   key={id}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-200"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[11px] font-medium text-slate-200"
                 >
                   <span className="max-w-[100px] truncate">{m.name}</span>
                   <button
                     type="button"
                     onClick={() => removeCompareModel(id)}
-                    className="text-slate-400 hover:text-white"
+                    aria-label={`Remove ${m.name} from comparison`}
+                    className="rounded p-0.5 text-slate-300 hover:bg-slate-700 hover:text-white"
                     title={`Remove ${m.name}`}
                   >
                     <X className="h-3 w-3" />
@@ -419,21 +561,26 @@ export const App: React.FC = () => {
             })}
           </div>
 
-          <div className="flex items-center gap-2 border-l border-slate-700/80 pl-2">
+          <div className="flex items-center gap-2 border-slate-700/80 sm:border-l sm:pl-2">
             <button
               type="button"
               disabled={selectedCompareIds.length < 2}
               onClick={() => setCompareModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-teal-400 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+              className="whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl bg-teal-400 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-teal-300 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span>Compare Side-by-Side</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>
+                {selectedCompareIds.length < 2
+                  ? 'Select 1 more to compare'
+                  : 'Compare Side-by-Side'}
+              </span>
+              {selectedCompareIds.length >= 2 && <ArrowRight className="h-3.5 w-3.5" />}
             </button>
 
             <button
               type="button"
               onClick={clearCompare}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+              aria-label="Clear comparison list"
+              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
               title="Clear comparison list"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -521,6 +668,7 @@ export const App: React.FC = () => {
         model={inspectedModel}
         onClose={() => setInspectedModel(null)}
         selectedGpu={selectedGpu}
+        selectedQuant={selectedQuant}
         quantLevels={QUANT_LEVELS}
         contextK={contextK}
         kvQuantQ8={kvQuantQ8}
@@ -533,6 +681,8 @@ export const App: React.FC = () => {
         models={comparedModelItems}
         selectedGpu={selectedGpu}
         selectedQuant={selectedQuant}
+        contextK={contextK}
+        kvQuantQ8={kvQuantQ8}
         onRemoveModel={removeCompareModel}
         onOpenDetails={(m) => {
           setCompareModalOpen(false);

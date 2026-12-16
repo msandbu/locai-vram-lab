@@ -1,7 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { ArchitectureType, GpuPreset, LocalAIModel, QuantKey } from '../types/models';
+import {
+  GpuPreset,
+  INTELLIGENCE_SCORE_SCALE,
+  LocalAIModel,
+  QuantKey,
+} from '../types/models';
 import { getCreatorInitials } from '../utils/vram';
-import { EnrichedModel } from './BenchmarkCharts';
+import { ArchFilter, EnrichedModel } from './BenchmarkCharts';
 import { CompatibilityBadge } from './CompatibilityBadge';
 import {
   ArrowDown,
@@ -31,6 +36,8 @@ interface ModelLeaderboardProps {
   onToggleCompare?: (modelId: string) => void;
   onlyFitsGpu?: boolean;
   onToggleOnlyFitsGpu?: () => void;
+  archFilter?: ArchFilter;
+  onChangeArchFilter?: (filter: ArchFilter) => void;
 }
 
 type SortField = 'coding' | 'intelligence' | 'vram' | 'params' | 'context' | 'speed';
@@ -48,13 +55,21 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
   onToggleCompare,
   onlyFitsGpu: controlledOnlyFitsGpu,
   onToggleOnlyFitsGpu,
+  archFilter: controlledArchFilter,
+  onChangeArchFilter,
 }) => {
   const [query, setQuery] = useState('');
   const [internalOnlyFitsGpu, setInternalOnlyFitsGpu] = useState(true);
-  const [archFilter, setArchFilter] = useState<'All' | ArchitectureType>('All');
+  const [internalArchFilter, setInternalArchFilter] = useState<ArchFilter>('all');
   const [permissiveOnly, setPermissiveOnly] = useState(false);
   const [sortField, setSortField] = useState<SortField>('coding');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
+
+  const archFilter = controlledArchFilter ?? internalArchFilter;
+  const setArchFilter = (next: ArchFilter) => {
+    setInternalArchFilter(next);
+    onChangeArchFilter?.(next);
+  };
 
   const hasAnyRunnableInItems = useMemo(
     () => items.some((i) => i.vram.isRunnable),
@@ -80,22 +95,32 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
     }
   };
 
+  const matchesNonFitFilters = (model: LocalAIModel, q: string) => {
+    if (archFilter !== 'all' && model.architecture !== archFilter) return false;
+    if (permissiveOnly && !model.licensePermissive) return false;
+    if (q) {
+      const hay = `${model.name} ${model.creator} ${model.license} ${model.architecture} ${model.recommendedQuant} ${model.notes ?? ''}`
+        .toLowerCase()
+        .replace(/-/g, ' ');
+      const tokens = q.replace(/-/g, ' ').split(/\s+/).filter(Boolean);
+      if (!tokens.every((tok) => hay.includes(tok))) return false;
+    }
+    return true;
+  };
+
+  const hiddenByGpuSearchCount = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q || !onlyFitsGpu) return 0;
+    return items.filter(({ model, vram }) => !vram.isRunnable && matchesNonFitFilters(model, q))
+      .length;
+  }, [items, query, onlyFitsGpu, archFilter, permissiveOnly]);
+
   const filteredAndSorted = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items
       .filter(({ model, vram }) => {
-        // When user explicitly searches by name, search across all items; otherwise apply hardware fit filter
-        if (!q && onlyFitsGpu && !vram.isRunnable) return false;
-        if (archFilter !== 'All' && model.architecture !== archFilter) return false;
-        if (permissiveOnly && !model.licensePermissive) return false;
-        if (q) {
-          const hay = `${model.name} ${model.creator} ${model.license} ${model.architecture} ${model.recommendedQuant} ${model.notes ?? ''}`
-            .toLowerCase()
-            .replace(/-/g, ' ');
-          const tokens = q.replace(/-/g, ' ').split(/\s+/).filter(Boolean);
-          if (!tokens.every((tok) => hay.includes(tok))) return false;
-        }
-        return true;
+        if (onlyFitsGpu && !vram.isRunnable) return false;
+        return matchesNonFitFilters(model, q);
       })
       .sort((a, b) => {
         let cmp = 0;
@@ -124,14 +149,14 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
   }, [items, query, onlyFitsGpu, archFilter, permissiveOnly, sortField, sortDir]);
 
   const hasActiveFilters =
-    query.trim().length > 0 || onlyFitsGpu || archFilter !== 'All' || permissiveOnly;
+    query.trim().length > 0 || onlyFitsGpu || archFilter !== 'all' || permissiveOnly;
 
   const resetFilters = () => {
     setQuery('');
     if (onlyFitsGpu) {
       toggleOnlyFitsGpu();
     }
-    setArchFilter('All');
+    setArchFilter('all');
     setPermissiveOnly(false);
   };
 
@@ -216,8 +241,8 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
             onClick={toggleOnlyFitsGpu}
             className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-all duration-150 ${
               onlyFitsGpu
-                ? 'border-teal-600 bg-teal-600 text-white shadow-2xs dark:border-teal-500 dark:bg-teal-500 dark:text-slate-950 font-semibold'
-                : 'border-slate-200/80 bg-slate-50/50 text-slate-600 hover:border-slate-300 hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800'
+                ? 'border-teal-700 bg-teal-700 font-semibold text-white shadow-2xs dark:border-teal-500 dark:bg-teal-500 dark:text-slate-950'
+                : 'border-slate-200/80 bg-slate-50/50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800'
             }`}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -225,7 +250,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
           </button>
 
           <div className="inline-flex h-8.5 items-center rounded-lg border border-slate-200/80 bg-slate-50/50 p-0.5 text-xs dark:border-slate-800/80 dark:bg-slate-900/50">
-            {(['All', 'Dense', 'MoE'] as const).map((arch) => (
+            {(['all', 'Dense', 'MoE'] as ArchFilter[]).map((arch) => (
               <button
                 key={arch}
                 type="button"
@@ -233,11 +258,11 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                 onClick={() => setArchFilter(arch)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
                   archFilter === arch
-                    ? 'bg-white font-semibold text-slate-950 shadow-2xs dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    ? 'bg-slate-950 font-semibold text-white shadow-2xs dark:bg-white dark:text-slate-950'
+                    : 'text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
-                {arch}
+                {arch === 'all' ? 'All' : arch}
               </button>
             ))}
           </div>
@@ -248,8 +273,8 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
             onClick={() => setPermissiveOnly((v) => !v)}
             className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-all duration-150 ${
               permissiveOnly
-                ? 'border-cyan-600 bg-cyan-600 text-white font-semibold shadow-2xs dark:border-cyan-500 dark:bg-cyan-500 dark:text-slate-950'
-                : 'border-slate-200/80 bg-slate-50/50 text-slate-600 hover:border-slate-300 hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800'
+                ? 'border-slate-950 bg-slate-950 font-semibold text-white shadow-2xs dark:border-white dark:bg-white dark:text-slate-950'
+                : 'border-slate-200/80 bg-slate-50/50 text-slate-700 hover:border-slate-300 hover:bg-white dark:border-slate-800/80 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-800'
             }`}
           >
             <Filter className="h-3 w-3" />
@@ -270,12 +295,33 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
         </div>
       </div>
 
+      {/* Inline hint when search matches models hidden by the GPU VRAM filter */}
+      {hiddenByGpuSearchCount > 0 && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-3.5 py-2 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <span>
+            <strong>{hiddenByGpuSearchCount}</strong> more matching{' '}
+            {hiddenByGpuSearchCount === 1 ? 'model exceeds' : 'models exceed'}{' '}
+            <strong>{selectedGpu.shortLabel}</strong> ({selectedGpu.vramGb} GB).
+          </span>
+          <button
+            type="button"
+            onClick={toggleOnlyFitsGpu}
+            className="rounded-lg bg-amber-900 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-amber-950 dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300"
+          >
+            Show all matching
+          </button>
+        </div>
+      )}
+
       {/* Clean Modern Data Table */}
       <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-slate-800/80 dark:bg-[#11151f]">
         <div className="overflow-x-auto locai-scrollbar">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200/70 bg-slate-50/50 text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-800/70 dark:bg-[#0c0f16] dark:text-slate-400">
+              <tr className="border-b border-slate-200/70 bg-slate-50/50 text-[11px] font-semibold tracking-wider text-slate-600 uppercase dark:border-slate-800/70 dark:bg-[#0c0f16] dark:text-slate-400">
                 {onToggleCompare && <th className="w-10 px-3 py-3 text-center" aria-label="Compare Checkbox">Cmp</th>}
                 <th className="min-w-[240px] px-4 py-3">Model</th>
                 <th className="min-w-[125px] px-3 py-3" aria-sort={getAriaSort('params')}>
@@ -357,7 +403,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                       <button
                         type="button"
                         onClick={() => onRequestMissingModel(query)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-700 dark:bg-teal-500 dark:text-slate-950"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950"
                       >
                         <MessageSquarePlus className="h-3.5 w-3.5" />
                         {query.trim()
@@ -389,6 +435,7 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                       tabIndex={0}
                       onClick={() => onSelectModel(model)}
                       onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           onSelectModel(model);
@@ -403,23 +450,30 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                       {/* Compare Checkbox */}
                       {onToggleCompare && (
                         <td
-                          className="px-3 py-3 text-center"
+                          className="px-2 py-2 text-center"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onToggleCompare(model.id);
                           }}
                         >
                           <button
                             type="button"
                             aria-pressed={isCompared}
-                            className={`flex h-4.5 w-4.5 mx-auto items-center justify-center rounded border transition ${
-                              isCompared
-                                ? 'border-teal-600 bg-teal-600 text-white dark:border-teal-400 dark:bg-teal-500 dark:text-slate-950'
-                                : 'border-slate-300 bg-white hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800'
-                            }`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleCompare(model.id);
+                            }}
+                            className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg transition hover:bg-slate-100 sm:h-7 sm:w-7 dark:hover:bg-slate-800"
                             aria-label={`Toggle comparison for ${model.name}`}
                           >
-                            {isCompared && <Check className="h-3 w-3 stroke-[3]" />}
+                            <span
+                              className={`flex h-4.5 w-4.5 items-center justify-center rounded border transition ${
+                                isCompared
+                                  ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-500 dark:text-slate-950'
+                                  : 'border-slate-400 bg-white hover:border-slate-600 dark:border-slate-600 dark:bg-slate-800'
+                              }`}
+                            >
+                              {isCompared && <Check className="h-3 w-3 stroke-[3]" />}
+                            </span>
                           </button>
                         </td>
                       )}
@@ -485,19 +539,22 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                       {/* 3. Coding Score */}
                       <td className="px-3 py-3.5">
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="font-mono-num text-sm font-bold text-cyan-700 dark:text-cyan-300">
+                          <span className="font-mono-num text-sm font-bold text-teal-800 dark:text-cyan-300">
                             {model.codingScore}
-                            <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">/100</span>
+                            <span className="text-[11px] font-normal text-slate-600 dark:text-slate-400">/100</span>
                           </span>
                           {model.codingBreakdown?.liveCodeBench && (
-                            <span className="font-mono-num text-[10px] text-slate-500 dark:text-slate-400">
+                            <abbr
+                              title="LiveCodeBench score"
+                              className="font-mono-num text-[11px] text-slate-600 no-underline dark:text-slate-400"
+                            >
                               LCB {model.codingBreakdown.liveCodeBench}
-                            </span>
+                            </abbr>
                           )}
                         </div>
                         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-teal-500 to-cyan-500"
+                            className="h-full rounded-full bg-teal-700 dark:bg-teal-400"
                             style={{ width: `${Math.min(100, model.codingScore)}%` }}
                           />
                         </div>
@@ -509,13 +566,21 @@ export const ModelLeaderboard: React.FC<ModelLeaderboardProps> = ({
                           <span className="font-mono-num text-sm font-bold text-slate-950 dark:text-white">
                             {model.intelligenceScore}
                           </span>
-                          <span className="text-[10px] text-slate-500 dark:text-slate-400">Index</span>
+                          <abbr
+                            title="Artificial Analysis Intelligence Index v5 (Frontier ceiling: 65)"
+                            className="text-[11px] text-slate-600 no-underline dark:text-slate-400"
+                          >
+                            /{INTELLIGENCE_SCORE_SCALE}
+                          </abbr>
                         </div>
                         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                           <div
-                            className="h-full rounded-full bg-indigo-500 dark:bg-indigo-400"
+                            className="h-full rounded-full bg-slate-700 dark:bg-slate-300"
                             style={{
-                              width: `${Math.min(100, (model.intelligenceScore / 46) * 100)}%`,
+                              width: `${Math.min(
+                                100,
+                                (model.intelligenceScore / INTELLIGENCE_SCORE_SCALE) * 100
+                              )}%`,
                             }}
                           />
                         </div>
