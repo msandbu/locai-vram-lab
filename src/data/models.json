@@ -1868,5 +1868,83 @@
     },
     "runCommand": "llama-server -hf unsloth/Kimi-K3.1-Pro-GGUF:UD-IQ1_M -c 65536 -ot \".ffn_.*_exps.=CPU\"",
     "notes": "Moonshot AI's 2.8T MoE agentic flagship (896 routed experts, 104B active, Gated DSA + KDA attention & MoonViT-V2) and #1 Open-Weight intelligence ceiling (46). Native MXFP4 is ~1.56 TB; Unsloth Dynamic 1-bit (~594 GB) and 2-bit (~760 GB) enable 1TB+ multi-node / workstation cluster deployment with native 1M context."
+  },
+  {
+    "id": "mistral-5-nano",
+    "name": "Mistral 5 Nano (95B-A7B)",
+    "creator": "Mistral",
+    "creatorColor": "#fa520f",
+    "releaseDate": "2026-12",
+    "license": "Mistral 5 Open",
+    "licensePermissive": false,
+    "architecture": "MoE",
+    "totalParamsB": 95.2,
+    "activeParamsB": 6.7,
+    "sizeTier": "medium",
+    "reasoning": true,
+    "contextWindowK": 1000,
+    "intelligenceScore": 36,
+    "codingScore": 91,
+    "codingBreakdown": {
+      "aaCodingIndex": 90,
+      "liveCodeBench": 88,
+      "sweBenchVerified": 79,
+      "aiderPolyglot": 89
+    },
+    "recommendedQuant": "UD-Q4_K_XL",
+    "weightsGbByQuant": {
+      "q2": 33.5,
+      "q3": 43.8,
+      "q4": 54.5,
+      "q6": 77.0,
+      "q8": 100.5,
+      "bf16": 190.4
+    },
+    "kvPer32kGb": 1.6,
+    "sources": {
+      "artificialAnalysis": "https://artificialanalysis.ai/models/open-source",
+      "huggingFace": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+    },
+    "runCommand": "llama-server -hf unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL -c 32768",
+    "notes": "Mistral 5 Nano ('NemoChonk', jointly pretrained with NVIDIA Nemotron Coalition) — 95.2B multimodal MoE (6.7B active, 1M context). Scores 36 on AA Intelligence Index v5 (top-5 open-weight) at ~1/10th frontier size; fits 64GB Unified Memory or a single 80GB H100 at Q4 (~54.5 GB) and 48GB workstations at Q3 (~43.8 GB)."
+  },
+  {
+    "id": "mistral-5-flash",
+    "name": "Mistral 5 Flash (422B-A24B)",
+    "creator": "Mistral",
+    "creatorColor": "#fa520f",
+    "releaseDate": "2026-12",
+    "license": "Mistral 5 Open",
+    "licensePermissive": false,
+    "architecture": "MoE",
+    "totalParamsB": 422.1,
+    "activeParamsB": 24.1,
+    "sizeTier": "large",
+    "reasoning": true,
+    "contextWindowK": 1000,
+    "intelligenceScore": 40.4,
+    "codingScore": 95,
+    "codingBreakdown": {
+      "aaCodingIndex": 95,
+      "liveCodeBench": 93,
+      "sweBenchVerified": 86,
+      "aiderPolyglot": 94
+    },
+    "recommendedQuant": "UD-Q4_K_XL / FP8",
+    "weightsGbByQuant": {
+      "q2": 145.0,
+      "q3": 192.0,
+      "q4": 240.0,
+      "q6": 342.0,
+      "q8": 445.0,
+      "bf16": 844.2
+    },
+    "kvPer32kGb": 2.4,
+    "sources": {
+      "artificialAnalysis": "https://artificialanalysis.ai/models/open-source",
+      "huggingFace": "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview"
+    },
+    "runCommand": "vllm serve mistralai/NemoChonk-Flash-422B-A24B-Preview --tensor-parallel-size 8 --quantization fp8",
+    "notes": "Mistral 5 Flash ('NemoChonk', jointly pretrained with NVIDIA Nemotron Coalition) — 422.1B multimodal MoE (24.1B active, 1M context). Scores 40.4 on AA Intelligence Index v5 (top-5 open-weight), matching DeepSeek/GLM/Qwen flagships at ~33% smaller size; fits 256GB–512GB Unified Memory at Q3/Q4 (~192–240 GB) or 8× H100 / 2× B200 at FP8."
   }
 ]
